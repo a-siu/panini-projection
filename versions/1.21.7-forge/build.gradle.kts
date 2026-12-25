@@ -54,6 +54,10 @@ dependencies {
 
 sourceSets {
     main {
+        val unifiedDir = layout.buildDirectory.dir("sourceSets/main")
+        output.setResourcesDir(unifiedDir)
+        java.destinationDirectory.set(unifiedDir)
+        kotlin.destinationDirectory.set(unifiedDir)
         kotlin.srcDir(rootProject.file("../../common/kotlin"))
         java.srcDir(rootProject.file("../../common/java"))
         resources.srcDir(rootProject.file("../../common/resources"))
