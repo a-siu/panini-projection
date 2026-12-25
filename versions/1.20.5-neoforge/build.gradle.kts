@@ -47,11 +47,12 @@ sourceSets {
 }
 
 val runContainer = extensions.getByName("runs") as NamedDomainObjectContainer<Run>
+val mainSourceSet = sourceSets.getByName("main")
 
 runContainer.configureEach {
     systemProperties.put("forge.logging.markers", "REGISTRIES")
     systemProperties.put("forge.logging.console.level", "debug")
-    modSource(project.sourceSets.main.get())
+    modSource(mainSourceSet)
 }
 
 runContainer.create("client") {
