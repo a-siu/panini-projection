@@ -38,43 +38,43 @@ jobs:
       matrix:
         include:
           - target: 1.18-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.18.1-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.18.2-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.19-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.19.1-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.19.2-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.19.3-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.19.4-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.20-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.20.1-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.20.2-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.20.3-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.20.4-fabric
-            jdk: 17
+            jdk: 21
             gradle: 8.14.5
           - target: 1.20.5-fabric
             jdk: 21
