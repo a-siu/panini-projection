@@ -56,8 +56,6 @@ The authoritative build runs on **GitHub Actions** (`.github/workflows/build.yml
 - **Artifacts:** each target job uploads `versions/<mc>-<loader>/build/libs/*.jar` as `panini-<mc>-<loader>`.
 - **Verification job:** downloads all artifacts and runs `python3 tools/verify_artifacts.py artifacts`, checking every expected jar exists and contains mod metadata, mixin config/classes, runtime classes, shader assets, and a Kotlin runtime path (KFF or bundled JarJar stdlib).
 
-A single target can be dispatched manually from the Actions tab (`workflow_dispatch` input `target`, e.g. `1.21.1-fabric`).
-
 Local builds are possible but should be avoided on constrained hosts; each target is an independent Gradle project and needs the documented JDK/Gradle pair.
 
 ## Runtime dependencies and installation
