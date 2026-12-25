@@ -11,7 +11,7 @@ matrix in `.github/workflows/build.yml` and the single-target build workflow in
 | Target | Loader | JDK | Gradle | `runClient` evidence |
 |---|---|---:|---:|---|
 | `1.21.5-fabric` | Fabric Loom 1.14.3 | 21 | 9.3.0 | Fabric mod list (`panini`), Mixin application for `GameRendererMixin`/`ShaderManagerMixin` |
-| `1.21.5-forge` | ForgeGradle 7.0.42 | 21 | 9.3.0 | Kotlin for Forge/mod discovery marker for `panini`, Mixin application for `GameRendererMixin` |
+| `1.21.5-forge` | ForgeGradle 7.0.42 | 21 | 9.3.0 | Kotlin for Forge `Creating KotlinModContainer instance for dev.panini.forge.PaniniForgeMod` marker, fresh exported `GameRenderer.class` under `run/.mixin.out/class` |
 | `1.21.5-neoforge` | ModDevGradle 2.0.151 | 21 | 9.3.0 | `Panini Projection loaded for NeoForge 1.21.5`, Mixin application for `GameRendererMixin`/`ShaderManagerMixin` |
 | `1.18-fabric` | Fabric Loom 1.12.7 (Java 17 toolchain) | 21 | 8.14.5 | `Panini post-process warp initialized (1.18)`, Mixin application for `GameRendererMixin` |
 
@@ -19,6 +19,24 @@ The `1.20.1-forge` module's `build.gradle.kts` has no explicit client run or
 working-directory configuration to validate statically, so it was not selected
 for this representative set without checking/changing module sources.
 `1.18-fabric` covers the older Java 17 generation.
+
+## Verified results
+
+Recorded manual `runtime-smoke` runs, all completed successfully:
+
+| Target | Commit | Run | Evidence artifact | Observed markers/checks |
+|---|---|---|---|---|
+| `1.21.5-fabric` | `1177ffbd530dcfac5a93e4d5ca6af22377545d64` | 51760118861 | `runtime-evidence-1.21.5-fabric-51760118861-1` | all checks PASS; Fabric mod list includes `panini`; fresh `GameRenderer.class` Mixin export; no Mixin/Panini/crash errors |
+| `1.21.5-neoforge` | `1177ffbd530dcfac5a93e4d5ca6af22377545d64` | 51760121809 | `runtime-evidence-1.21.5-neoforge-51760121809-1` | all checks PASS; `Panini Projection loaded for NeoForge 1.21.5`; fresh `GameRenderer.class` Mixin export |
+| `1.18-fabric` | `1177ffbd530dcfac5a93e4d5ca6af22377545d64` | 51760124709 | `runtime-evidence-1.18-fabric-51760124709-1` | all checks PASS; `Panini post-process warp initialized (1.18)`; fresh `GameRenderer.class` Mixin export |
+| `1.21.5-forge` | `3308d539fd8a6db0cbf32730e038cfb6f4a57f73` | 51766252724 | `runtime-evidence-1.21.5-forge-51766252724-1` | all checks PASS; Kotlin for Forge `Creating KotlinModContainer instance for dev.panini.forge.PaniniForgeMod`; fresh `GameRenderer.class` Mixin export; no Mixin/Panini/crash errors |
+
+These are title-screen startup checks only (no in-world rendered-frame assertion; see
+Limitations and risks) and cover four representative targets, not the full 91-target
+matrix. The Fabric and NeoForge runs are on `1177ffbd`; later commits `f5b0a92`/`3308d53`
+changed only Forge modules, and the `1.21.5-forge` run is on the final code commit
+`3308d53` (after ForgeGradle source-set unification and `processResources` before
+`compileJava` ordering).
 
 ## How to run
 

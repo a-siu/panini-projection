@@ -47,9 +47,13 @@ compatibility; no separate Quilt module), Forge, NeoForge**.
     NeoGradle userdev 7.1.39 for 1.20.2, 1.20.3, and 1.20.5 (Gradle 9.3.0; Java 21
     runner with Java 17 project toolchain and JavaSourceTransformer JST 2.0.11 on Java 21
     for 1.20.2/1.20.3; Java 21 for 1.20.5; Mojmap runtime so mixin configs omit refmap;
-    dev runs pass `--mixin.config panini.mixins.json`); MDG 2.0.151 for 1.20.4 and
-    1.20.6–26.4.1 with KFF NeoForge; toolchains Java 17 (1.20.4), Java 21
-    (1.20.6–1.21.11), Java 25 (26.x); `META-INF/neoforge.mods.toml` from 1.20.5.
+    production jars use the `MixinConfigs` manifest attribute and these NeoGradle 7.1
+    modules' dev runs pass `--mixin.config panini.mixins.json` because NeoGradle 7.1 has
+    no mixin plugin); MDG 2.0.151 for 1.20.4 and 1.20.6–26.4.1 with KFF NeoForge;
+    toolchains Java 17 (1.20.4), Java 21 (1.20.6–1.21.11), Java 25 (26.x). All NeoForge
+    1.20.2+ modules register `[[mixins]] config = "panini.mixins.json"` in
+    `META-INF/mods.toml`/`META-INF/neoforge.mods.toml` (`neoforge.mods.toml` from
+    1.20.5), which MDG 2.0.151 dev runs rely on.
   - 26.x requires Java 25 (JDK installed at `~/.jdks/temurin-25`); Fabric 26.x has no
     Yarn → targets use native Mojang names with Fabric Loom 1.20.2
     (`net.fabricmc.fabric-loom`) / Gradle 9.9.4; Quilt mappings are absent for 26.x.
@@ -66,20 +70,25 @@ compatibility; no separate Quilt module), Forge, NeoForge**.
 1. **Done:** core shared library is `dev.panini.math.PaniniMath` (`PaniniMath.kt`,
    including `forward`), `PaniniSettings`/`PlaneData` (`PaniniSettings.kt`), the shared
    GLSL fragment shader, and JUnit 5 math tests under `common/test/kotlin`.
-2. **Implemented / partially built locally:** Fabric, Forge, and NeoForge target modules
-   exist for each version family with loader entrypoints, Java mixins, metadata, shaders,
-   and build scripts. Local jar artifacts exist for a subset of targets (see
-   README.md Verification status); a full 91-target CI matrix run is pending.
-3. **Targets defined:** all 91 `versions/<mc>-<loader>/` directories and the matching
-   `.github/workflows/build.yml` matrix (plus manual `.github/workflows/target.yml`) exist;
-   every target still needs a successful CI build/artifact verification run.
-4. **Runtime tooling/docs done; evidence pending:** README, contracts, research notes,
-   static verification scripts, and the manual headless smoke workflow
+2. **Implemented / CI-verified:** Fabric, Forge, and NeoForge target modules exist for
+   each version family with loader entrypoints, Java mixins, metadata, shaders, and build
+   scripts. The full 91-target GitHub Actions matrix run 51766250764 (attempt 2, commit
+   `3308d53`) completed successfully: all 91 target builds, core math tests, and
+   `Verify all jars` passed (26.4-fabric initially failed on a transient Maven Central HTTP
+   429 and passed on rerun). A single-target build of `1.21.5-forge` (run 51766255252) also
+   succeeded on `3308d53`.
+3. **Targets defined and matrix verified:** all 91 `versions/<mc>-<loader>/` directories
+   and the matching `.github/workflows/build.yml` matrix (plus manual
+   `.github/workflows/target.yml`) exist; every target passed a CI build and artifact
+   verification in run 51766250764 attempt 2.
+4. **Runtime tooling/docs done; representative evidence recorded:** README, contracts,
+   research notes, static verification scripts, and the manual headless smoke workflow
    (`tools/runtime_smoke.py` + `.github/workflows/runtime-smoke.yml` +
-   `docs/runtime-verification.md`) are present. Actual launch evidence for the
-   representative targets is produced per manual workflow run and is not recorded in this
-   repository yet; in-world rendered-frame verification remains manual per the smoke
-   workflow's limitations.
+   `docs/runtime-verification.md`) are present. Four representative runtime smoke runs
+   passed (`1.21.5-fabric`, `1.21.5-neoforge`, `1.18-fabric` on commit `1177ffb`;
+   `1.21.5-forge` on commit `3308d53`), recorded in `docs/runtime-verification.md`. They
+   verify title-screen startup only, not in-world rendered-frame output; in-world
+   rendering verification remains manual per the smoke workflow's limitations.
 
 ## Version families (unified Mojang mappings)
 - A: 1.18, 1.18.1, 1.18.2, 1.19, 1.19.1, 1.19.2 (Java 17, Matrix4f/PoseStack)
