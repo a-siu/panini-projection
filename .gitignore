@@ -1,0 +1,28 @@
+# Gradle / build outputs
+.gradle/
+.kotlin/
+build/
+**/build/
+!**/build.gradle.kts
+**/.gradle/
+**/.kotlin/
+**/loom-cache/
+**/run/
+
+# Temporary workspaces / research artifacts
+.tmp/
+.tmp-*/
+.probe/
+*.log
+build-*.log
+
+# Local verification toolchains / caches
+tools/gradle/
+__pycache__/
+*.pyc
+
+# IDE / OS files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

@@ -1,0 +1,30 @@
+modLoader="kotlinforforge"
+loaderVersion="[5.10,)"
+license="MIT"
+
+[[mods]]
+modId="panini"
+version="0.1.0"
+displayName="Panini Projection"
+description='''Replaces Minecraft's rectilinear world projection with a Panini projection. HUD and GUI remain unaffected.'''
+
+[[dependencies.panini]]
+    modId="forge"
+    mandatory=true
+    versionRange="[61,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.panini]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.11,1.22)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.panini]]
+    modId="kotlinforforge"
+    mandatory=true
+    versionRange="[6.0,)"
+    ordering="NONE"
+    side="BOTH"

@@ -1,0 +1,355 @@
+name: Build Panini Projection
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Optional single target (e.g. 1.21.1-fabric). Leave empty for all targets.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core math tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle 8.14.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.5'
+      - name: Run core tests
+        run: gradle --no-daemon test
+
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        include:
+          - target: 1.18-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.18.1-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.18.2-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.1-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.2-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.3-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.4-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.1-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.2-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.3-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.4-fabric
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.5-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.20.6-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.1-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.2-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.3-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.4-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.5-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.6-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.7-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.8-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.9-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.10-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.11-fabric
+            jdk: 21
+            gradle: 9.3.0
+          - target: 26.1-fabric
+            jdk: 25
+            gradle: 9.9.4
+          - target: 26.1.1-fabric
+            jdk: 25
+            gradle: 9.9.4
+          - target: 26.1.2-fabric
+            jdk: 25
+            gradle: 9.9.4
+          - target: 26.2-fabric
+            jdk: 25
+            gradle: 9.9.4
+          - target: 26.3-fabric
+            jdk: 25
+            gradle: 9.9.4
+          - target: 26.4-fabric
+            jdk: 25
+            gradle: 9.9.4
+          - target: 26.4.1-fabric
+            jdk: 25
+            gradle: 9.9.4
+          - target: 1.18-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.18.1-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.18.2-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.1-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.2-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.3-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.19.4-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.1-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.2-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.3-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.4-forge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.6-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.1-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.3-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.4-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.5-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.6-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.7-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.8-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.9-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.10-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.11-forge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 26.1-forge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.1.1-forge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.1.2-forge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.2-forge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.3-forge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.4-forge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.4.1-forge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 1.20.1-neoforge
+            jdk: 17
+            gradle: 8.14.5
+          - target: 1.20.2-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.20.3-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.20.4-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.20.5-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.20.6-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.1-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.2-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.3-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.4-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.5-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.6-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.7-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.8-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.9-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.10-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 1.21.11-neoforge
+            jdk: 21
+            gradle: 9.3.0
+          - target: 26.1-neoforge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.1.1-neoforge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.1.2-neoforge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.2-neoforge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.3-neoforge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.4-neoforge
+            jdk: 25
+            gradle: 9.3.0
+          - target: 26.4.1-neoforge
+            jdk: 25
+            gradle: 9.3.0
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == '' || inputs.target == matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK ${{ matrix.jdk }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+      - name: Set up Gradle ${{ matrix.gradle }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ matrix.gradle }}
+      - name: Build ${{ matrix.target }}
+        working-directory: versions/${{ matrix.target }}
+        run: gradle --no-daemon build
+      - name: Upload jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: panini-${{ matrix.target }}
+          path: versions/${{ matrix.target }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    name: Verify all jars
+    needs: build
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.target == '' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: panini-*
+          path: artifacts
+      - name: Verify artifacts
+        run: python3 tools/verify_artifacts.py artifacts

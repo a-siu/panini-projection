@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[40,)"
+license="MIT"
+
+[[mods]]
+modId="panini"
+version="0.1.0"
+displayName="Panini Projection"
+description='''Replaces Minecraft's rectilinear world projection with a Panini projection while leaving the hand and HUD untouched.'''
+authors="Panini"
+
+[[dependencies.panini]]
+    modId="forge"
+    mandatory=true
+    versionRange="[40.3.12,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.panini]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.18.2,1.19)"
+    ordering="NONE"
+    side="CLIENT"

@@ -1,0 +1,22 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero"
+  },
+  "vertex": "panini",
+  "fragment": "panini",
+  "attributes": [ "Position" ],
+  "samplers": [
+    { "name": "DiffuseSampler" }
+  ],
+  "uniforms": [
+    { "name": "ProjMat",                 "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "OutSize",                 "type": "float",     "count": 2,  "values": [ 1.0, 1.0 ] },
+    { "name": "PaniniD",                 "type": "float",     "count": 1,  "values": [ 1.0 ] },
+    { "name": "PaniniHx",                "type": "float",     "count": 1,  "values": [ 1.0 ] },
+    { "name": "PaniniVy",                "type": "float",     "count": 1,  "values": [ 1.0 ] },
+    { "name": "PaniniAspect",            "type": "float",     "count": 1,  "values": [ 1.7777778 ] },
+    { "name": "PaniniSrcTanHalfFovY",    "type": "float",     "count": 1,  "values": [ 0.7812856 ] }
+  ]
+}

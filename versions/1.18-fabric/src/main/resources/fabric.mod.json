@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "panini",
+  "version": "${version}",
+  "name": "Panini Projection",
+  "description": "Replaces Minecraft's rectilinear world projection with a Panini projection.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.panini.fabric.PaniniFabric1872"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "panini.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=1.14.2+kotlin.2.4.21",
+    "minecraft": "~1.18",
+    "java": ">=17"
+  }
+}

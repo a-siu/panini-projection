@@ -1,0 +1,26 @@
+{
+  "targets": [
+    "panini_swap"
+  ],
+  "passes": [
+    {
+      "name": "panini_warp",
+      "intarget": "minecraft:main",
+      "outtarget": "panini_swap",
+      "use_linear_filter": true,
+      "uniforms": [
+        { "name": "PaniniD", "values": [ 1.0 ] },
+        { "name": "PaniniHx", "values": [ 1.0 ] },
+        { "name": "PaniniVy", "values": [ 1.0 ] },
+        { "name": "PaniniAspect", "values": [ 1.7777778 ] },
+        { "name": "PaniniSrcTanHalfFovY", "values": [ 0.70020753 ] }
+      ]
+    },
+    {
+      "name": "panini_copy",
+      "intarget": "panini_swap",
+      "outtarget": "minecraft:main",
+      "use_linear_filter": false
+    }
+  ]
+}

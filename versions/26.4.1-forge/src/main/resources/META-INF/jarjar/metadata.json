@@ -1,0 +1,16 @@
+{
+  "jars": [
+    {
+      "identifier": {
+        "group": "org.jetbrains.kotlin",
+        "artifact": "kotlin-stdlib"
+      },
+      "version": {
+        "range": "[2.4.21,2.4.22)",
+        "artifactVersion": "2.4.21"
+      },
+      "path": "META-INF/jarjar/kotlin-stdlib-2.4.21.jar",
+      "isObfuscated": false
+    }
+  ]
+}

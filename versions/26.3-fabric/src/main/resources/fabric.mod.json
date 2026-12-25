@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "panini",
+  "version": "${version}",
+  "name": "Panini Projection",
+  "description": "Panini projection world rendering for Minecraft 26.3 (Fabric).",
+  "authors": [
+    "Panini Projection"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.panini.fabric.PaniniFabric2641"
+    ]
+  },
+  "mixins": [
+    "panini.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=1.14.4+kotlin.2.5.0"
+  }
+}

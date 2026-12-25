@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.panini.forge.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "refmap": "panini.refmap.json",
+  "client": [
+    "GameRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

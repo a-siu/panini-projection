@@ -1,0 +1,29 @@
+{
+  "targets": {
+    "panini:panini_swap": {}
+  },
+  "passes": [
+    {
+      "program": "panini:post/panini_warp",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "panini:panini_swap"
+    },
+    {
+      "program": "panini:post/panini_copy",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "panini:panini_swap",
+          "bilinear": false
+        }
+      ],
+      "output": "minecraft:main"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.panini.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "panini.refmap.json",
+  "client": [
+    "GameRendererMixin",
+    "ShaderManagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
