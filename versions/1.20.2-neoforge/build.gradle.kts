@@ -1,14 +1,17 @@
+import net.neoforged.gradle.dsl.common.runs.run.Run
 import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.jvm.tasks.Jar
 import org.gradle.language.jvm.tasks.ProcessResources
 
 plugins {
     java
     kotlin("jvm") version "2.4.21"
-    id("net.neoforged.moddev") version "2.0.151"
+    id("net.neoforged.gradle.userdev") version "7.1.39"
 }
 
 val modId = providers.gradleProperty("mod_id").get()
+val neoVersion = providers.gradleProperty("neo_version").get()
 
 base {
     archivesName.set("panini-1.20.2-neoforge")
@@ -43,26 +46,25 @@ sourceSets {
     }
 }
 
-neoForge {
-    version = providers.gradleProperty("neo_version").get()
+val runContainer = extensions.getByName("runs") as NamedDomainObjectContainer<Run>
 
-    runs {
-        register("client") {
-            client()
-        }
-        register("server") {
-            server()
-        }
-    }
+runContainer.configureEach {
+    systemProperties.put("forge.logging.markers", "REGISTRIES")
+    systemProperties.put("forge.logging.console.level", "debug")
+    modSource(project.sourceSets.main.get())
+}
 
-    mods {
-        register(modId) {
-            sourceSet(sourceSets.main.get())
-        }
-    }
+runContainer.create("client") {
+    systemProperties.put("forge.enabledGameTestNamespaces", modId)
+}
+
+runContainer.create("server") {
+    systemProperties.put("forge.enabledGameTestNamespaces", modId)
+    arguments.add("--nogui")
 }
 
 dependencies {
+    implementation("net.neoforged:neoforge:$neoVersion")
     implementation("thedarkcolour:kotlinforforge-neoforge:4.13.0")
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
 }
