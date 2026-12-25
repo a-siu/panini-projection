@@ -43,9 +43,13 @@ compatibility; no separate Quilt module), Forge, NeoForge**.
     Gradle 9.3.0) uses Java 21 toolchain on 1.20.6–1.21.11 (KFF) and Java 25 on 26.x
     (KFF on 26.1–26.3, JarJar-bundled stdlib + `META-INF/jarjar/metadata.json` on
     26.4/26.4.1). Forge never published 1.20.5/1.21.2.
-  - NeoForge: MDG legacyforge for 1.20.1 (JarJar stdlib, `META-INF/mods.toml`); MDG
-    2.0.151 for 1.20.2+ with KFF NeoForge; toolchains Java 17 (1.20.2–1.20.4), Java 21
-    (1.20.5–1.21.11), Java 25 (26.x); `META-INF/neoforge.mods.toml` from 1.20.5.
+  - NeoForge: MDG legacyforge for 1.20.1 (JarJar stdlib, `META-INF/mods.toml`);
+    NeoGradle userdev 7.1.39 for 1.20.2, 1.20.3, and 1.20.5 (Gradle 9.3.0; Java 21
+    runner with Java 17 project toolchain and JavaSourceTransformer JST 2.0.11 on Java 21
+    for 1.20.2/1.20.3; Java 21 for 1.20.5; Mojmap runtime so mixin configs omit refmap;
+    dev runs pass `--mixin.config panini.mixins.json`); MDG 2.0.151 for 1.20.4 and
+    1.20.6–26.4.1 with KFF NeoForge; toolchains Java 17 (1.20.4), Java 21
+    (1.20.6–1.21.11), Java 25 (26.x); `META-INF/neoforge.mods.toml` from 1.20.5.
   - 26.x requires Java 25 (JDK installed at `~/.jdks/temurin-25`); Fabric 26.x has no
     Yarn → targets use native Mojang names with Fabric Loom 1.20.2
     (`net.fabricmc.fabric-loom`) / Gradle 9.9.4; Quilt mappings are absent for 26.x.

@@ -2,7 +2,7 @@
 
 **Status:** verified against official docs, Maven metadata, and official MDK/template repositories on 2026-12-24/25. Items marked **[UNVERIFIED]** are inferences or not directly exercised by a build.
 
-**Scope:** minimal reliable Gradle architecture for Kotlin mod jars across Fabric, Quilt, Forge, and NeoForge for Minecraft 1.18 through 26.4.1. The research was originally written for 1.18–1.21.11; the current implementation extends the matrix through 26.4.1 (26.x: Java 25, Fabric Loom 1.20.2 + Gradle 9.9.4, ForgeGradle 7 + Gradle 9.3.0, MDG 2.0.151; see `README.md` and `docs/contracts.md`). The implementation now exists as `versions/<mc>-<loader>/` projects; this document remains the research snapshot.
+**Scope:** minimal reliable Gradle architecture for Kotlin mod jars across Fabric, Quilt, Forge, and NeoForge for Minecraft 1.18 through 26.4.1. The research was originally written for 1.18–1.21.11; the current implementation extends the matrix through 26.4.1 (26.x: Java 25, Fabric Loom 1.20.2 + Gradle 9.9.4, ForgeGradle 7 + Gradle 9.3.0, MDG 2.0.151; NeoForge 1.20.2/1.20.3/1.20.5 use NeoGradle userdev 7.1.39 because those Maven artifacts lack `neoforge-moddev-bundle` metadata; see `README.md` and `docs/contracts.md`). The implementation now exists as `versions/<mc>-<loader>/` projects; this document remains the research snapshot.
 
 > **Implementation update (2026-12-25):** all 91 target directories and the matching CI matrix exist. The research notes below retain their original 2026-12-24 verification status; current target choices (ForgeGradle 6 on 1.18–1.20.4, Fabric Loom 1.12.7/1.14.3/1.20.2 bands, KFF/JarJar choices) are documented in `docs/contracts.md` and enforced by `.github/workflows/build.yml`. CI tooling uses Gradle 8.14.5 where this research records 8.14.4 for FG6.
 
@@ -17,7 +17,7 @@ Why:
 - Minecraft 1.18–1.20.4 needs **Java 17 bytecode**; 1.20.5+ needs **Java 21**.
 - Forge 1.18.2–1.20.4 needs **ForgeGradle 6** (Gradle 8.x); Forge 1.20.6+ needs **ForgeGradle 7** (Gradle 9.3+).
 - Fabric 1.18–1.20.4 can use **Loom 1.12.7** (Gradle 8.14, Java 21 daemon); Fabric 1.21.x uses **Loom 1.14.3** (Gradle 9.2+, Java 21 daemon).
-- NeoForge 1.20.1 uses **ModDevGradle legacyforge**; NeoForge 1.20.2+ uses **ModDevGradle 2.0.151**.
+- NeoForge 1.20.1 uses **ModDevGradle legacyforge**; NeoForge 1.20.2, 1.20.3, and 1.20.5 use **NeoGradle userdev 7.1.39** (their Maven artifacts lack `neoforge-moddev-bundle` Gradle metadata); NeoForge 1.20.4 and 1.20.6+ use **ModDevGradle 2.0.151**.
 - A single Gradle root cannot cleanly run ForgeGradle 6 (Gradle 8.x) and ForgeGradle 7/Loom 1.14 (Gradle 9.x) at once. Independent builds let each loader/version pin its exact Gradle, plugin, and Java toolchain.
 - Kotlin is supported by all four loader toolchains, but **Mixin annotation processing is Java-only in practice**. Keep Mixin classes in Java and Kotlin for math/logic.
 
@@ -25,8 +25,8 @@ Recommended bands:
 
 | Band | Minecraft | Java bytecode | Gradle | Fabric Loom | Forge | NeoForge |
 |---|---|---|---|---|---|---|
-| A | 1.18.2–1.20.4 | 17 | 8.14.4/8.14.5 | 1.12.7 | ForgeGradle 6.0.54 | MDG legacyforge 2.0.151 (1.20.1); MDG 2.0.151 (1.20.2–1.20.4) |
-| B | 1.20.5–1.21.11 | 21 | 9.2.1/9.3.0 | 1.14.3 | ForgeGradle 7.0.42 | MDG 2.0.151 |
+| A | 1.18.2–1.20.4 | 17 | 8.14.4/8.14.5 | 1.12.7 | ForgeGradle 6.0.54 | MDG legacyforge 2.0.151 (1.20.1); NeoGradle userdev 7.1.39 (1.20.2/1.20.3); MDG 2.0.151 (1.20.4) |
+| B | 1.20.5–1.21.11 | 21 | 9.2.1/9.3.0 | 1.14.3 | ForgeGradle 7.0.42 | NeoGradle userdev 7.1.39 (1.20.5); MDG 2.0.151 (1.20.6–1.21.11) |
 
 ---
 
@@ -46,7 +46,7 @@ Recommended bands:
 | Forge Renamer | **1.1.8** | Required with FG7 on Forge versions using SRG at runtime (1.18.2, 1.20.1). Plugin id `net.minecraftforge.renamer`. | [Renamer metadata](https://maven.minecraftforge.net/net/minecraftforge/renamer/maven-metadata.xml), [MDK 1.20.1 build.gradle](https://github.com/MinecraftForge/MDK-1.20.1/blob/main/build.gradle) |
 | NeoForge ModDevGradle | **2.0.151** | Plugin id `net.neoforged.moddev`; Gradle 8.8+ compatible; MDKs use 8.14.5 (1.20.1) and 9.2.1 (1.20.4/1.21.1). | [MDG README](https://github.com/neoforged/ModDevGradle/blob/main/README.md), [MDG metadata](https://maven.neoforged.net/releases/net/neoforged/moddev/maven-metadata.xml) |
 | NeoForge ModDevGradle legacyforge | **2.0.151** | Plugin id `net.neoforged.moddev.legacyforge`; Forge up to 1.20.1 and NeoForge 1.20.1. | [MDG LEGACY.md](https://github.com/neoforged/ModDevGradle/blob/main/LEGACY.md), [legacyforge metadata](https://maven.neoforged.net/releases/net/neoforged/moddev/legacyforge/maven-metadata.xml) |
-| NeoGradle (alternative) | **7.1.39** | Plugin id `net.neoforged.gradle.userdev`; MDK 1.21.1 uses 7.1.38; MDG is the recommended path. | [NeoGradle metadata](https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/maven-metadata.xml), [MDK 1.21.1 NeoGradle](https://github.com/NeoForgeMDKs/MDK-1.21.1-NeoGradle) |
+| NeoGradle (alternative) | **7.1.39** | Plugin id `net.neoforged.gradle.userdev`; MDK 1.21.1 uses 7.1.38; MDG is the recommended path, but the repo uses NeoGradle 7.1.39 for NeoForge 1.20.2, 1.20.3, and 1.20.5 because those Maven artifacts lack `neoforge-moddev-bundle` Gradle metadata. | [NeoGradle metadata](https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/maven-metadata.xml), [MDK 1.21.1 NeoGradle](https://github.com/NeoForgeMDKs/MDK-1.21.1-NeoGradle) |
 | Kotlin Gradle plugin | **2.4.21** | Supports Gradle 7.6.3–9.7.0; works with Gradle 8.14.x and 9.2/9.3. | [Kotlin Gradle plugin compatibility](https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin) |
 | Foojay toolchain resolver | **1.0.0** | Plugin id `org.gradle.toolchains.foojay-resolver-convention`; enables JDK auto-provisioning. | [Gradle toolchains docs](https://docs.gradle.org/current/userguide/toolchains.html), [Foojay plugin](https://plugins.gradle.org/plugin/org.gradle.toolchains.foojay-resolver-convention) |
 | MixinGradle (FG6) | **0.7.38** | Plugin id `org.spongepowered.mixin`; used by FG6 MDK. | [MixinGradle metadata](https://repo.spongepowered.org/repository/maven-public/org/spongepowered/mixin/maven-metadata.xml), [MDK 1.20.1 build.gradle](https://github.com/MinecraftForge/MDK-1.20.1/blob/main/build.gradle) |
@@ -639,7 +639,7 @@ Notes:
 - Use Gradle **9.2.1** (NeoForge MDK 1.21.1 wrapper) or 9.3.0; MDG 2.0.151 supports both. 9.2.1 is the verified MDK value.
 - Use `META-INF/neoforge.mods.toml` for 1.20.5+.
 - KFF 5.13.0 supports NeoForge 1.20.6–1.21.8 and bundles Kotlin 2.4.21. For NeoForge 1.21.9–1.21.11 use KFF **6.4.0** (`thedarkcolour:kotlinforforge-neoforge:6.4.0`, Kotlin 2.4.0, `loaderVersion="[6.0,)"`).
-- For NeoForge 1.20.2–1.20.4 use MDG normal plugin with `neoForge { version = "20.4.253" }`, Java 17, KFF 4.13.0, `META-INF/mods.toml`.
+- For NeoForge 1.20.4 use the MDG normal plugin with `neoForge { version = "20.4.253" }`, Java 17, KFF 4.13.0, `META-INF/mods.toml`. For NeoForge 1.20.2/1.20.3/1.20.5 use NeoGradle userdev 7.1.39 instead: Gradle 9.3.0, Java 21 runner with a Java 17 project toolchain and `JavaSourceTransformer` (JST 2.0.11) on Java 21 for 1.20.2/1.20.3 (JST requires Java 21), Java 21 for 1.20.5. NeoForge 20.2+ runtime uses Mojmap, so those three modules omit `refmap` in `panini.mixins.json` and have no checked-in refmap JSON; NeoGradle 7.1 has no mixin plugin, so dev runs pass `--mixin.config panini.mixins.json` and production jars use the `MixinConfigs` manifest attribute.
 
 ### 5.8 1.21.11 Forge (optional)
 
@@ -725,6 +725,7 @@ Sources: [Gradle toolchains](https://docs.gradle.org/current/userguide/toolchain
 - Mixin's annotation processor is a **Java** annotation processor. It generates refmaps and validates `@Mixin` targets.
 - Fabric Loom 1.12+ disables the legacy Mixin AP by default and uses Tiny Remapper for refmaps. Loom 1.14 removed the legacy AP path. Java Mixins work without kapt.
 - ForgeGradle 6 uses MixinGradle + `annotationProcessor("org.spongepowered:mixin:0.8.5:processor")`; ForgeGradle 7 uses `annotationProcessor("org.spongepowered:mixin:0.8.7:processor")`; MDG legacyforge uses `0.8.5:processor`.
+- NeoGradle userdev 7.1 has no mixin plugin. For the NeoGradle modules (NeoForge 1.20.2/1.20.3/1.20.5), dev runs pass `--mixin.config panini.mixins.json` and production jars declare `MixinConfigs` in the manifest. Because NeoForge 20.2+ runtime uses Mojmap, those configs omit `refmap` and no refmap JSON is checked in; other NeoForge MDG modules still declare generated/checked-in refmap.
 - **Recommended:** write Mixin classes in **Java** (under each module's `src/main/java`; an optional shared `common/java` is also possible), keep Kotlin for math/config/entrypoints. This works identically on Fabric, Forge, and NeoForge and avoids kapt/refmap issues.
 - **If Kotlin Mixins are required:** use `kapt` with the Mixin processor (Fabric issue #86 uses `kapt("net.fabricmc:sponge-mixin:0.12.4+mixin.0.8.5")`; Forge/NeoForge use `kapt("org.spongepowered:mixin:0.8.5:processor")`). Expect refmap/annotation quirks with Kotlin `@Shadow` fields, companion objects, and `@Inject` methods. This path is **[UNVERIFIED]** for Kotlin 2.4 + Loom 1.14/FG7 and should be tested per loader.
 - Kapt is in maintenance mode; Kotlin 2.x K2 uses the K1 kapt implementation. Prefer Java Mixins to avoid this entirely.
