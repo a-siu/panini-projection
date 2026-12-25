@@ -1,6 +1,5 @@
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.jvm.tasks.Jar
-import org.gradle.language.jvm.tasks.ProcessResources
 
 plugins {
     java
@@ -69,15 +68,6 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-}
-
-// The shared contract shader lives at assets/panini/shaders/panini.fsh.
-// PostChain/EffectInstance loads program shaders from assets/panini/shaders/program/,
-// so copy the same source into that location at resource-processing time.
-tasks.named<ProcessResources>("processResources") {
-    from(rootProject.file("../../common/resources/assets/panini/shaders/panini.fsh")) {
-        into("assets/panini/shaders/program")
-    }
 }
 
 tasks.named<Jar>("jar") {

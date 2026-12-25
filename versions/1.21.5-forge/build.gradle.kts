@@ -79,12 +79,6 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-AoutRefMapFile=${refmap.absolutePath}")
 }
 
-tasks.processResources {
-    from(rootProject.file("../../common/resources/assets/panini/shaders/panini.fsh")) {
-        into("assets/minecraft/shaders/program")
-    }
-}
-
 tasks.named<Jar>("jar") {
     manifest {
         attributes["MixinConfigs"] = "$modId.mixins.json"

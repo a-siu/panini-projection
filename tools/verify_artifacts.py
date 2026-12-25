@@ -17,12 +17,10 @@ def main() -> int:
     for loader, mc in v.EXPECTED:
         name = f"{mc}-{loader}"
         adir = root / f"panini-{name}"
-        jars = sorted(adir.glob("*.jar")) if adir.is_dir() else []
-        if not jars:
+        jar = v.pick_jar(adir) if adir.is_dir() else None
+        if jar is None:
             missing.append(name)
             continue
-        jars_sorted = sorted(jars, key=lambda j: (not j.name.endswith("-all.jar"), j.name))
-        jar = jars_sorted[0]
         checked += 1
         errs = v.inspect_jar(loader, mc, jar)
         if errs:

@@ -4,7 +4,7 @@
 Kotlin Minecraft client mod that replaces rectilinear world FOV projection with Panini
 projection. Support every final Minecraft release since 1.18 (34 releases: 1.18 through
 26.4.1) on every loader that supports that release: **Fabric, Quilt (via Fabric jar
-compatibility), Forge, NeoForge**.
+compatibility; no separate Quilt module), Forge, NeoForge**.
 
 ## Design decisions (from docs/research/*.md)
 - **Panini math** (libpano13 `PaniniGeneral`, parameter `d`, default 1):
@@ -27,37 +27,55 @@ compatibility), Forge, NeoForge**.
     world render returns fully composited).
   - 26.x: new `GameRenderer.render3dHud`/`LevelRenderer.render` flow — per-family mixin.
 - **Implementation split**: Kotlin for math/config/renderer logic; tiny **Java Mixin**
-  classes per version family for refmap reliability. GLSL fullscreen warp shader
-  (`assets/panini/shaders/...`) samples main world color texture with inverse Panini
-  UV mapping.
+  classes in each module (one `GameRendererMixin`/`LevelRendererMixin` per version family,
+  plus `ShaderManagerMixin` where shader reload needs a hook) for refmap reliability.
+  The shared contract GLSL fragment shader (`assets/panini/shaders/panini.fsh`) and the
+  version-family shaders under `assets/panini/shaders/post/` under `versions/<target>/`
+  sample the main world color texture with inverse Panini UV mapping.
 - **Loaders**:
   - Fabric: Loom + official Mojang mappings (avoids Yarn/Mojmap divergence);
-    Fabric Language Kotlin as runtime dependency; or bundle stdlib with Java entrypoint.
+    Fabric Language Kotlin as runtime dependency. Loom statically remaps mixins; Fabric
+    mixin configs do not declare a refmap.
   - Quilt: Quilt Loader accepts Fabric mod jars (`fabric.mod.json`, provides
     `fabricloader`); ship Fabric jars as Quilt-compatible. No separate Quilt build.
-  - Forge: ForgeGradle 6 (1.18.2–1.20.4, Gradle 8.14.4, Java 17) / ForgeGradle 7
-    (1.20.6–1.21.x, Gradle 9.3.0, Java 21); Java `@Mod` entry + Kotlin stdlib via JarJar
-    / KFF where supported.
-  - NeoForge: MDG legacyforge for 1.20.1; MDG 2.0.151 for 1.20.2+; KFF NeoForge for
-    Kotlin runtime where supported.
+  - Forge: ForgeGradle 6 (1.18–1.20.4, Gradle 8.14.5 in CI/tooling, Java 17 toolchain)
+    builds `-all.jar` with JarJar-bundled `kotlin-stdlib`; ForgeGradle 7 (1.20.6–26.4.1,
+    Gradle 9.3.0) uses Java 21 toolchain on 1.20.6–1.21.11 (KFF) and Java 25 on 26.x
+    (KFF on 26.1–26.3, JarJar-bundled stdlib + `META-INF/jarjar/metadata.json` on
+    26.4/26.4.1). Forge never published 1.20.5/1.21.2.
+  - NeoForge: MDG legacyforge for 1.20.1 (JarJar stdlib, `META-INF/mods.toml`); MDG
+    2.0.151 for 1.20.2+ with KFF NeoForge; toolchains Java 17 (1.20.2–1.20.4), Java 21
+    (1.20.5–1.21.11), Java 25 (26.x); `META-INF/neoforge.mods.toml` from 1.20.5.
   - 26.x requires Java 25 (JDK installed at `~/.jdks/temurin-25`); Fabric 26.x has no
-    Yarn → use official Mojang mappings (Loom supports on 26.x via fabric-loom 1.20.2 /
-    Gradle 9.9.4 if required).
+    Yarn → targets use native Mojang names with Fabric Loom 1.20.2
+    (`net.fabricmc.fabric-loom`) / Gradle 9.9.4; Quilt mappings are absent for 26.x.
 
 ## Toolchain
 - JDK 17: `~/.jdks/temurin-17`, JDK 21: `~/.jdks/temurin-21`, JDK 25: `~/.jdks/temurin-25`.
 - Gradle distributions: `tools/gradle/gradle-8.14.5`, `gradle-9.3.0`, `gradle-9.9.4`.
 - Target layout: independent `versions/<mc>-<loader>/` Gradle builds, shared sources in
-  `common/kotlin`, `common/java` (family-specific dirs), `common/resources` (family
-  shaders), plus small loader entrypoints + metadata in each target.
+  `common/kotlin`, `common/test/kotlin`, and `common/resources` (shared contract shader);
+  Java mixins/entrypoints and version-family shaders/resources live in each target
+  module (there is no `common/java` directory).
 
 ## Work phases
-1. Core shared library: `common/kotlin/dev/panini/PaniniProjection.kt` (+ tests),
-   `PaniniConfig.kt`, GLSL warp shader, style conventions.
-2. Reference targets per version family: Fabric, Forge, NeoForge implementations of the
-   warp + build scripts, verified builds for a representative release in each family.
-3. Fan out to every (version × loader) target on the matrix; build each to a jar.
-4. Runtime verification evidence (client launch / headless equivalent), docs + matrix.
+1. **Done:** core shared library is `dev.panini.math.PaniniMath` (`PaniniMath.kt`,
+   including `forward`), `PaniniSettings`/`PlaneData` (`PaniniSettings.kt`), the shared
+   GLSL fragment shader, and JUnit 5 math tests under `common/test/kotlin`.
+2. **Implemented / partially built locally:** Fabric, Forge, and NeoForge target modules
+   exist for each version family with loader entrypoints, Java mixins, metadata, shaders,
+   and build scripts. Local jar artifacts exist for a subset of targets (see
+   README.md Verification status); a full 91-target CI matrix run is pending.
+3. **Targets defined:** all 91 `versions/<mc>-<loader>/` directories and the matching
+   `.github/workflows/build.yml` matrix (plus manual `.github/workflows/target.yml`) exist;
+   every target still needs a successful CI build/artifact verification run.
+4. **Runtime tooling/docs done; evidence pending:** README, contracts, research notes,
+   static verification scripts, and the manual headless smoke workflow
+   (`tools/runtime_smoke.py` + `.github/workflows/runtime-smoke.yml` +
+   `docs/runtime-verification.md`) are present. Actual launch evidence for the
+   representative targets is produced per manual workflow run and is not recorded in this
+   repository yet; in-world rendered-frame verification remains manual per the smoke
+   workflow's limitations.
 
 ## Version families (unified Mojang mappings)
 - A: 1.18, 1.18.1, 1.18.2, 1.19, 1.19.1, 1.19.2 (Java 17, Matrix4f/PoseStack)
@@ -71,4 +89,5 @@ Loader availability from `docs/research/version-matrix.md`:
 - Forge: all except 1.20.5 and 1.21.2.
 - NeoForge: 1.20.1 legacy fork, and 1.20.2+ (some beta-only lines: 1.20.3, 1.20.5,
   1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1, 26.1.1, 26.4, 26.4.1).
-- Quilt: Fabric jar compatibility for 1.18–1.23.11; 26.x Quilt has no mappings/stable game entries for 26.4+.
+- Quilt: Fabric jar compatibility for 1.18–1.21.11; 26.x Quilt has missing mappings
+  (partial for 26.1–26.3) and no stable game entry for 26.4+.

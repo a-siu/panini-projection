@@ -1,8 +1,10 @@
-# Build Toolchain Research: Kotlin Panini Mod for Minecraft 1.18–1.21.x
+# Build Toolchain Research: Kotlin Panini Mod for Minecraft 1.18–26.4.1
 
-**Status:** verified against official docs, Maven metadata, and official MDK/template repositories on 2026-12-24. Items marked **[UNVERIFIED]** are inferences or not directly exercised by a build.
+**Status:** verified against official docs, Maven metadata, and official MDK/template repositories on 2026-12-24/25. Items marked **[UNVERIFIED]** are inferences or not directly exercised by a build.
 
-**Scope:** minimal reliable Gradle architecture for Kotlin mod jars across Fabric, Quilt, Forge, and NeoForge for Minecraft 1.18 through 1.21.11. No project scaffolding was created.
+**Scope:** minimal reliable Gradle architecture for Kotlin mod jars across Fabric, Quilt, Forge, and NeoForge for Minecraft 1.18 through 26.4.1. The research was originally written for 1.18–1.21.11; the current implementation extends the matrix through 26.4.1 (26.x: Java 25, Fabric Loom 1.20.2 + Gradle 9.9.4, ForgeGradle 7 + Gradle 9.3.0, MDG 2.0.151; see `README.md` and `docs/contracts.md`). The implementation now exists as `versions/<mc>-<loader>/` projects; this document remains the research snapshot.
+
+> **Implementation update (2026-12-25):** all 91 target directories and the matching CI matrix exist. The research notes below retain their original 2026-12-24 verification status; current target choices (ForgeGradle 6 on 1.18–1.20.4, Fabric Loom 1.12.7/1.14.3/1.20.2 bands, KFF/JarJar choices) are documented in `docs/contracts.md` and enforced by `.github/workflows/build.yml`. CI tooling uses Gradle 8.14.5 where this research records 8.14.4 for FG6.
 
 ---
 
@@ -38,8 +40,8 @@ Recommended bands:
 | Gradle (Band B) | **9.2.1** for NeoForge MDK; **9.3.0** for FG7/Loom | FG7 7.0.42 requires Gradle 9.3.0 minimum; Loom 1.14.3 requires Gradle 9.2+; NeoForge MDK 1.21.1 uses 9.2.1. | [FG7 changelog](https://github.com/MinecraftForge/ForgeGradle/blob/7.0/changelog.txt), [Loom 1.14.3 release](https://github.com/FabricMC/fabric-loom/releases/tag/1.14.3), [MDK 1.21.1 wrapper](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle/blob/main/gradle/wrapper/gradle-wrapper.properties) |
 | Fabric Loom (Band A) | **1.12.7** | Last Loom supporting Gradle 8.x; requires Java 21 daemon; supports MC 1.18–1.21.11. Plugin id `fabric-loom` (legacy id). | [Loom 1.12.7 release](https://github.com/FabricMC/fabric-loom/releases/tag/1.12.7), [Maven metadata](https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml) |
 | Fabric Loom (Band B) | **1.14.3** | Requires Gradle 9.2+, Java 21 daemon. For obfuscated MC use plugin id `net.fabricmc.fabric-loom-remap`; `fabric-loom` remains a compatibility alias. | [Loom 1.14.3 release](https://github.com/FabricMC/fabric-loom/releases/tag/1.14.3), [Loom 1.14 release notes](https://github.com/FabricMC/fabric-loom/releases/tag/1.14), [Maven metadata](https://maven.fabricmc.net/net/fabricmc/fabric-loom-remap/maven-metadata.xml) |
-| Fabric Loom (latest) | 1.20.2 | Requires Gradle 9.9 and Java 25; **not needed** for 1.18–1.21.11. | [Loom 1.20.2 release](https://github.com/FabricMC/fabric-loom/releases/tag/1.20.2) |
-| ForgeGradle 6 | **6.0.54** | Plugin id `net.minecraftforge.gradle`; requires Gradle 8.1.1+; supports Forge 1.18.2–1.20.4. | [FG6 docs](https://docs.minecraftforge.net/en/fg-6.x/), [FG6 metadata](https://maven.minecraftforge.net/net/minecraftforge/gradle/ForgeGradle/maven-metadata.xml) |
+| Fabric Loom (latest) | 1.20.2 | Requires Gradle 9.9 and Java 25; not needed for 1.18–1.21.11, used for the repo's 26.x targets. | [Loom 1.20.2 release](https://github.com/FabricMC/fabric-loom/releases/tag/1.20.2) |
+| ForgeGradle 6 | **6.0.54** | Plugin id `net.minecraftforge.gradle`; requires Gradle 8.1.1+; supports Forge 1.18.2–1.20.4 (repo targets use it for 1.18–1.20.4). | [FG6 docs](https://docs.minecraftforge.net/en/fg-6.x/), [FG6 metadata](https://maven.minecraftforge.net/net/minecraftforge/gradle/ForgeGradle/maven-metadata.xml) |
 | ForgeGradle 7 | **7.0.42** | Plugin id `net.minecraftforge.gradle`; requires Gradle 9.3.0+; supports Forge 1.20.6+ (and 1.18.2/1.20.1 via MDKExamples). | [FG7 docs](https://docs.minecraftforge.net/en/fg-7.x/), [FG7 metadata](https://maven.minecraftforge.net/net/minecraftforge/forgegradle/maven-metadata.xml) |
 | Forge Renamer | **1.1.8** | Required with FG7 on Forge versions using SRG at runtime (1.18.2, 1.20.1). Plugin id `net.minecraftforge.renamer`. | [Renamer metadata](https://maven.minecraftforge.net/net/minecraftforge/renamer/maven-metadata.xml), [MDK 1.20.1 build.gradle](https://github.com/MinecraftForge/MDK-1.20.1/blob/main/build.gradle) |
 | NeoForge ModDevGradle | **2.0.151** | Plugin id `net.neoforged.moddev`; Gradle 8.8+ compatible; MDKs use 8.14.5 (1.20.1) and 9.2.1 (1.20.4/1.21.1). | [MDG README](https://github.com/neoforged/ModDevGradle/blob/main/README.md), [MDG metadata](https://maven.neoforged.net/releases/net/neoforged/moddev/maven-metadata.xml) |
@@ -179,6 +181,8 @@ sourceSets {
 ```
 
 If a version needs a different implementation of a shared class, put the override in that version's `src/main/kotlin` and exclude the shared file from that build. Keep `PaniniProjection.kt` free of Minecraft imports so it compiles unchanged everywhere.
+
+> The implemented repository uses `common/kotlin/dev/panini/math/PaniniMath.kt`, `common/kotlin/dev/panini/PaniniSettings.kt`, `common/test/kotlin/dev/panini/math/PaniniMathTest.kt`, and `common/resources/assets/panini/shaders/panini.fsh`. There is no `common/java` directory: Java mixin/entrypoint classes live under each `versions/<target>/src/main/java`. The example `java.srcDir(.../common/java)` line is harmless when the directory is absent.
 
 ---
 
@@ -721,7 +725,7 @@ Sources: [Gradle toolchains](https://docs.gradle.org/current/userguide/toolchain
 - Mixin's annotation processor is a **Java** annotation processor. It generates refmaps and validates `@Mixin` targets.
 - Fabric Loom 1.12+ disables the legacy Mixin AP by default and uses Tiny Remapper for refmaps. Loom 1.14 removed the legacy AP path. Java Mixins work without kapt.
 - ForgeGradle 6 uses MixinGradle + `annotationProcessor("org.spongepowered:mixin:0.8.5:processor")`; ForgeGradle 7 uses `annotationProcessor("org.spongepowered:mixin:0.8.7:processor")`; MDG legacyforge uses `0.8.5:processor`.
-- **Recommended:** write Mixin classes in **Java** under `common/java`, keep Kotlin for math/config/entrypoints. This works identically on Fabric, Forge, and NeoForge and avoids kapt/refmap issues.
+- **Recommended:** write Mixin classes in **Java** (under each module's `src/main/java`; an optional shared `common/java` is also possible), keep Kotlin for math/config/entrypoints. This works identically on Fabric, Forge, and NeoForge and avoids kapt/refmap issues.
 - **If Kotlin Mixins are required:** use `kapt` with the Mixin processor (Fabric issue #86 uses `kapt("net.fabricmc:sponge-mixin:0.12.4+mixin.0.8.5")`; Forge/NeoForge use `kapt("org.spongepowered:mixin:0.8.5:processor")`). Expect refmap/annotation quirks with Kotlin `@Shadow` fields, companion objects, and `@Inject` methods. This path is **[UNVERIFIED]** for Kotlin 2.4 + Loom 1.14/FG7 and should be tested per loader.
 - Kapt is in maintenance mode; Kotlin 2.x K2 uses the K1 kapt implementation. Prefer Java Mixins to avoid this entirely.
 
@@ -735,15 +739,17 @@ Sources: [Fabric Loom Mixin docs](https://docs.fabricmc.net/develop/loom/), [Fab
 | Forge 1.19.3–1.20.4 | KotlinForForge 4 | `thedarkcolour:kotlinforforge:4.13.0` | Optional if you JarJar/Shadow stdlib; KFF provides Kotlin 2.4.21. |
 | Forge 1.20.6–1.21.8 | KotlinForForge 5 | `thedarkcolour:kotlinforforge:5.13.0` | Same; KFF 5.13.0 bundles Kotlin 2.4.21. |
 | Forge 1.18.2–1.19.2 | None suitable with FG6 | Bundle `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` via FG6 JarJar or Shadow; Java `@Mod` entrypoint. | KFF 3.12.0 bundles Kotlin 1.8.21 and targets older Gradle; not compatible with FG6/Gradle 8. |
-| Forge 1.21.10–1.21.11 | None (KFF 6 Forge not implemented) | Bundle `kotlin-stdlib:2.4.21` via FG7 JarJar or Shadow; Java `@Mod` entrypoint. | KFF 6.x is NeoForge-only. |
+| Forge 1.21.9–1.21.11 | None (KFF 6 Forge not implemented per research) | Bundle `kotlin-stdlib:2.4.21` via FG7 JarJar or Shadow; Java `@Mod` entrypoint. | KFF 6.x is NeoForge-only per research; the repo currently declares KFF 6.0.0 for these Forge targets and runtime verification is pending. |
 | NeoForge 1.20.1–1.20.4 | KotlinForForge 4 NeoForge | `thedarkcolour:kotlinforforge-neoforge:4.13.0` | Optional if you bundle stdlib; KFF provides Kotlin 2.4.21. |
 | NeoForge 1.20.6–1.21.8 | KotlinForForge 5 NeoForge | `thedarkcolour:kotlinforforge-neoforge:5.13.0` | Same; KFF 5.13.0 bundles Kotlin 2.4.21. |
 | NeoForge 1.21.9–1.21.11 | KotlinForForge 6 NeoForge | `thedarkcolour:kotlinforforge-neoforge:6.4.0` | KFF 6.4.0 bundles Kotlin 2.4.0; metadata 2.4 is compatible with KGP 2.4.21. |
 
 KFF metadata requirements:
-- KFF 4.x: `modLoader="kotlinforforge"`, `loaderVersion="[4.10,)"` in `META-INF/mods.toml`.
-- KFF 5.x: `modLoader="kotlinforforge"`, `loaderVersion="[5.10,)"` in `META-INF/neoforge.mods.toml`.
-- KFF 6.x: `modLoader="kotlinforforge"`, `loaderVersion="[6.0,)"` in `META-INF/neoforge.mods.toml`.
+- KFF 4.x: `modLoader="kotlinforforge"`, `loaderVersion="[4.10,)"` in `META-INF/mods.toml` (Forge and NeoForge 1.20.1–1.20.4).
+- KFF 5.x: `modLoader="kotlinforforge"`, `loaderVersion="[5.10,)"` in `META-INF/mods.toml` on Forge or `META-INF/neoforge.mods.toml` on NeoForge 1.20.5+.
+- KFF 6.x: research metadata uses `loaderVersion="[6.0,)"` (Forge `mods.toml` / NeoForge `neoforge.mods.toml`); this repo's 1.21.9–1.21.11 Forge/NeoForge metadata currently keep `loaderVersion="[5.10,)"` plus a required `kotlinforforge` dependency (`[6.0,)` on Forge, `[6,)` on NeoForge), which accepts KFF 6.x but remains unverified at runtime per the research caution.
+
+Implementation note: the repo uses FG6 JarJar-bundled `kotlin-stdlib` for Forge 1.18–1.20.4, KFF for Forge 1.20.6–26.3 (6.0.0 for 1.21.9–1.21.11, 6.4.0 for 26.1–26.3), and JarJar-bundled `kotlin-stdlib` + `META-INF/jarjar/metadata.json` with `javafml` for Forge 26.4/26.4.1. NeoForge uses KFF on 1.20.2+ and JarJar stdlib on 1.20.1. See `docs/contracts.md`.
 
 Sources: [FLK README](https://github.com/FabricMC/fabric-language-kotlin/blob/master/README.md), [FLK metadata](https://maven.fabricmc.net/net/fabricmc/fabric-language-kotlin/maven-metadata.xml), [KFF README](https://github.com/thedarkcolour/KotlinForForge), [KFF metadata](https://maven.nekoyuni.dev/thedarkcolour/kotlinforforge/maven-metadata.xml), [KFF NeoForge metadata](https://maven.nekoyuni.dev/thedarkcolour/kotlinforforge-neoforge/maven-metadata.xml).
 
@@ -757,6 +763,7 @@ Sources: [FLK README](https://github.com/FabricMC/fabric-language-kotlin/blob/ma
 - Quilt Loom plugin id is `org.quiltmc.loom`; latest metadata is 1.14.3. Quilt Loom 1.14.3 is built on the Loom 1.14 line and requires Gradle 9.2+/Java 21; it is **[UNVERIFIED]** for 1.18.2.
 - **Recommendation:** build the Fabric jar and let Quilt Loader load it. Fabric API and Fabric Language Kotlin are available on Quilt. Do not add a separate Quilt build unless you need Quilt-specific metadata or mappings.
 - If a Quilt-specific build is required, use `org.quiltmc.loom` 1.14.3 with Gradle 9.3.0/Java 21 for 1.21.x, and test 1.18.2 separately; do not assume Quilt Loom 1.14.3 supports 1.18.2.
+- 26.x caveat: Quilt game metadata has no mappings/intermediary for 26.x and no stable 26.4/26.4.1 entry, so the repo does not claim Quilt launchability for 26.x Fabric jars.
 
 Sources: [Quilt meta](https://meta.quiltmc.org/v3/versions/loader/1.18.2), [Quilt Loom metadata](https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-loom/maven-metadata.xml).
 

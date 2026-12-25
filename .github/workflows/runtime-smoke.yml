@@ -1,0 +1,93 @@
+name: Runtime smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Representative target directory under versions/'
+        required: true
+        default: '1.21.5-fabric'
+        type: choice
+        options:
+          - 1.21.5-fabric
+          - 1.21.5-forge
+          - 1.21.5-neoforge
+          - 1.18-fabric
+      jdk:
+        description: 'JDK version (must match the selected target profile)'
+        required: true
+        default: '21'
+        type: choice
+        options:
+          - '17'
+          - '21'
+          - '25'
+      gradle:
+        description: 'Gradle version (must match the selected target profile)'
+        required: true
+        default: '9.3.0'
+        type: choice
+        options:
+          - '8.14.5'
+          - '9.3.0'
+          - '9.9.4'
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-smoke:
+    name: Runtime smoke ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ inputs.jdk }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.jdk }}
+
+      - name: Set up Gradle ${{ inputs.gradle }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ inputs.gradle }}
+
+      - name: Install headless X11, Mesa software GL, and shader tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth \
+            libgl1 libgl1-mesa-dri libglx-mesa0 libglu1-mesa \
+            libx11-6 libxext6 libxrandr2 libxrender1 libxcursor1 libxi6 \
+            libxinerama1 libxxf86vm1 \
+            fonts-dejavu-core mesa-utils glslang-tools
+
+      - name: Launch headless dev client and verify runtime evidence
+        id: smoke
+        timeout-minutes: 32
+        env:
+          TARGET: ${{ inputs.target }}
+          JDK_VERSION: ${{ inputs.jdk }}
+          GRADLE_VERSION: ${{ inputs.gradle }}
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" \
+            python3 tools/runtime_smoke.py \
+              --target "$TARGET" \
+              --jdk "$JDK_VERSION" \
+              --gradle "$GRADLE_VERSION" \
+              --evidence-dir "runtime-evidence/$TARGET" \
+              --timeout 1500
+
+      - name: Upload runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-evidence-${{ inputs.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: runtime-evidence/
+          if-no-files-found: warn
+          retention-days: 14

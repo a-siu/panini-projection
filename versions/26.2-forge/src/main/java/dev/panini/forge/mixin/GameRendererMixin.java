@@ -18,12 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * are rendered on 26.2. This keeps the world-only Panini warp off the hand
  * and HUD.
  */
-@Mixin(GameRenderer.class)
+@Mixin(value = GameRenderer.class, remap = false)
 public abstract class GameRendererMixin {
-    @Shadow
+    @Shadow(remap = false)
     public abstract GameRenderState gameRenderState();
 
-    @Shadow
+    @Shadow(remap = false)
     public abstract RenderTarget mainRenderTarget();
 
     @Inject(
@@ -32,7 +32,8 @@ public abstract class GameRendererMixin {
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",
             shift = At.Shift.AFTER
-        )
+        ),
+        remap = false
     )
     private void panini$warpWorld(DeltaTracker deltaTracker, CallbackInfo ci) {
         GameRenderState state = this.gameRenderState();

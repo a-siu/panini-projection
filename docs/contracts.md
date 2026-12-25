@@ -2,10 +2,13 @@
 
 ## Package layout
 - `common/kotlin/dev/panini/math/PaniniMath.kt` — pure Kotlin/JVM math, no Minecraft imports.
-- `common/kotlin/dev/panini/PaniniSettings.kt` — config defaults (`d = 1.0`, `enabled = true`).
+- `common/kotlin/dev/panini/PaniniSettings.kt` — `PaniniSettings` config defaults (`d = 1.0`, `enabled = true`) and the `PlaneData` shader-input snapshot.
+- `common/resources/assets/panini/shaders/panini.fsh` — shared contract fragment shader packaged by every module.
+- `common/test/kotlin/dev/panini/math/PaniniMathTest.kt` — JUnit 5 math tests used by the root Gradle build.
 - Each version module under `versions/<mc>-<loader>/` holds loader entrypoints, Java mixins,
   resources/metadata, and `build.gradle.kts` + `settings.gradle.kts` + `gradle.properties`.
-- Shared common sources are wired in via `sourceSets.main` `srcDir(...)` relative paths.
+- Shared common sources are wired in via `sourceSets.main` `srcDir(...)` relative paths. There is no
+  `common/java` directory in this repository; Java mixin/entrypoint classes are module-local.
 
 ## Math contract (`dev.panini.math.PaniniMath`, Kotlin object, @JvmStatic)
 ```kotlin
@@ -43,9 +46,16 @@ object PaniniMath {
         val srcY = tan(theta) / (cphi * srcTanHalfFovY)
         return doubleArrayOf(srcX, srcY)
     }
+
+    /** Forward Panini map: plane [h, v] from azimuth phi and elevation theta (used by tests). */
+    @JvmStatic fun forward(phi: Double, theta: Double, d: Double): DoubleArray
 }
 ```
-Note: in shader the y convention must match tick; caller handles UV flip.
+`PaniniSettings` clamps `d` to `0.0..1.0` (non-finite falls back to `DEFAULT_D`) and exposes
+`planeData(aspect, worldFovRadians)` returning `PlaneData(d, hx, vy, aspect, srcTanHalfFovY,
+verticalCompression)`. Note: in shaders the y convention must match texCoords; the shader has
+`PANINI_FLIP_QUAD_Y` / `PANINI_FLIP_SOURCE_Y` switches (default 0 for Minecraft's bottom-left
+texture origin).
 
 ## Shader uniform contract (fullscreen Panini inverse pass)
 Fragment shader inputs:
@@ -72,6 +82,23 @@ color = texture(DiffuseSampler, clamp(sourceUv, 0.0, 1.0));
 Default horizontal-preserving mode: source perspective FOV is unchanged from vanilla
 (`PaniniSrcTanHalfFovY = tan(FovY/2)`), `PaniniHx`/`PaniniVy` from `planeExtents`.
 
+### Shader asset locations by version family
+| MC family | Loader path | Resources used |
+|---|---|---|
+| 1.18–1.20.4 | Fabric | `assets/minecraft/shaders/program/panini.{json,vsh,fsh}` |
+| 1.18–1.20.4 | Forge | shared `assets/panini/shaders/panini.fsh` loaded directly |
+| 1.20.1–1.20.4 | NeoForge | `assets/panini/shaders/post/panini.json` + `assets/panini/shaders/program/panini.{json,vsh,fsh}` (common `panini.fsh` copied into `program/` at resource processing) |
+| 1.20.5–1.21.1 | Fabric | `panini:shaders/post/panini.json` + `assets/minecraft/shaders/program/panini_{warp,copy}.{json,vsh,fsh}` |
+| 1.20.6–1.21.1 | Forge | `panini:shaders/post/panini.json` + `assets/minecraft/shaders/program/` (`panini_warp` on 1.20.6, `panini` on 1.21/1.21.1, plus `panini_copy`) |
+| 1.20.5–1.21.1 | NeoForge | `panini:shaders/post/panini.json` + `assets/panini/shaders/program/panini.{json,vsh,fsh}` |
+| 1.21.2–1.21.4 | all | `assets/panini/post_effect/panini.json` + `assets/panini/shaders/post/panini_{warp,copy}.{json,vsh,fsh}` |
+| 1.21.5 | all | `assets/panini/post_effect/panini.json` + `assets/panini/shaders/post/panini_{warp,copy}.fsh` (vanilla `minecraft:post/blit` vertex) |
+| 1.21.6–26.4.1 | all | 1.21.6+ RenderPipeline shader `assets/panini/shaders/post/panini.fsh` (1.21.6–1.21.8 vertex `minecraft:core/blit_screen`; 1.21.9–1.21.11 `minecraft:core/screenquad`; 26.1–26.3 `minecraft:core/screenquad`; 26.4–26.4.1 `minecraft:core/screentriangle`) |
+
+The 1.21.6+ fragment shader uses a `std140` uniform block named `PaniniConfig` containing the same
+five scalar fields (`PaniniD`, `PaniniHx`, `PaniniVy`, `PaniniAspect`, `PaniniSrcTanHalfFovY`) and
+the `DiffuseSampler` sampler; the older family shaders use individual `uniform float` declarations.
+
 ## Version family groups (Mojang official names)
 - A: 1.18, 1.18.1, 1.18.2, 1.19, 1.19.1, 1.19.2 (Java 17)
 - B: 1.19.3, 1.19.4, 1.20, 1.20.1, 1.20.2, 1.20.3, 1.20.4 (Java 17)
@@ -85,14 +112,15 @@ Default horizontal-preserving mode: source perspective FOV is unchanged from van
   `tools/gradle/gradle-9.9.4/bin/gradle` (set `JAVA_HOME` to a 21 or 25 JDK for daemon).
 - Fabric (1.18–1.20.4): Loom `1.12.7`, plugin id `fabric-loom`, Gradle 8.14.5, officialMojangMappings, Java 17.
 - Fabric (1.20.5–1.21.11): Loom `1.14.3`, plugin id `net.fabricmc.fabric-loom-remap`, Gradle 9.3.0, officialMojangMappings, Java 21.
-- Fabric (26.x): Loom `1.20.2`, Gradle 9.9.4, Java 25 (verify plugin id & unobfuscated mappings).
-- Quilt: ship the Fabric jar; no separate Quilt module (Fabric mod compatibility via Quilt Loader).
-- Forge 1.18.2–1.20.4: ForgeGradle `6.0.54`, Gradle 8.14.4, Java 17.
-- Forge 1.20.6–1.21.11: ForgeGradle `7.0.42`, Gradle 9.3.0, Java 21 (plus renamer 1.1.8).
+- Fabric (26.x): Loom `1.20.2`, plugin id `net.fabricmc.fabric-loom`, Gradle 9.9.4, Java 25, no mappings layer (native Mojang names).
+- Quilt: ship the Fabric jar; no separate Quilt module (Fabric mod compatibility via Quilt Loader); Quilt mappings/launch support is only claimed for 1.18–1.21.11, not 26.x.
+- Forge (1.18–1.20.4): ForgeGradle `6.0.54` + MixinGradle `0.7.38`, Gradle 8.14.5 in CI/tooling, Java 17; JarJar-bundled `kotlin-stdlib`.
+- Forge (1.20.6–26.4.1): ForgeGradle `7.0.42`, Gradle 9.3.0; Java 21 for 1.20.6–1.21.11, Java 25 for 26.x; KFF for 1.20.6–26.3, JarJar-bundled stdlib + `META-INF/jarjar/metadata.json` for 26.4/26.4.1.
 - NeoForge 1.20.1: MDG `net.neoforged.moddev.legacyforge` `2.0.151`, Gradle 8.14.5, Java 17, artifact `net.neoforged:forge:1.20.1-47.1.106`.
-- NeoForge 1.20.2–1.21.11: MDG `net.neoforged.moddev` `2.0.151`, Gradle 9.3.0, Java 17 for 1.20.2–1.20.4, Java 21 for 1.20.6+.
-- Kotlin: KGP `2.4.21`; Fabric Language Kotlin `1.14.2+kotlin.2.4.21`; Java mixin classes, Kotlin implementation.
+- NeoForge 1.20.2–26.4.1: MDG `net.neoforged.moddev` `2.0.151`, Gradle 9.3.0; toolchains Java 17 for 1.20.2–1.20.4, Java 21 for 1.20.5–1.21.11, Java 25 for 26.x; KFF 4.x/5.x/6.x. Metadata uses `META-INF/mods.toml` through 1.20.4 and `META-INF/neoforge.mods.toml` from 1.20.5.
+- Kotlin: KGP `2.4.21` and FLK `1.14.2+kotlin.2.4.21` through 1.21.11; Fabric 26.x uses KGP `2.5.0` and FLK `1.14.4+kotlin.2.5.0`; Forge/NeoForge 26.x use KGP `2.4.21`. Mixin classes are Java, implementation is Kotlin.
+- Mixin refmaps: Fabric Loom statically remaps mixins and Fabric configs do not declare a refmap; Forge builds generate `panini.refmap.json` via the Mixin annotation processor; NeoForge 1.20.1–1.21.11 package a refmap (generated on 1.20.1, checked-in placeholder on 1.20.2+); NeoForge 26.x configs omit refmap. `tools/verify_jars.py` validates refmap JSON whenever a config references one.
 
 ## Runtime dependency policy
 - Fabric: depend on `net.fabricmc:fabric-language-kotlin` (`fabric.mod.json` depends) and include the Kotlin entrypoint via FLK.
-- Forge/NeoForge: use Java `@Mod` entrypoint; either KotlinForForge (`modLoader="kotlinforforge"`) or JarJar `kotlin-stdlib`. Prefer KFF 4.x/5.x/6.x where verified; otherwise JarJar stdlib.
+- Forge/NeoForge: use Java `@Mod` entrypoint; either KotlinForForge (`modLoader="kotlinforforge"`) or JarJar `kotlin-stdlib` with `META-INF/jarjar/metadata.json` referencing the nested stdlib jar. Forge 1.18–1.20.4 and NeoForge 1.20.1 use JarJar stdlib; Forge 1.20.6–26.3 and NeoForge 1.20.2+ use KFF; Forge 26.4/26.4.1 use bundled JarJar stdlib with `javafml`.

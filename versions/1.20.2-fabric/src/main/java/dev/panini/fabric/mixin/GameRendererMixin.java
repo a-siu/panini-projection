@@ -5,7 +5,7 @@ import dev.panini.fabric.PaniniWarpRuntime;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -55,10 +55,10 @@ public abstract class GameRendererMixin {
 
     /** Drops cached shader passes when resources are reloaded. */
     @Inject(
-        method = "onResourceManagerReload(Lnet/minecraft/server/packs/resources/ResourceManager;)V",
+        method = "reloadShaders(Lnet/minecraft/server/packs/resources/ResourceProvider;)V",
         at = @At("HEAD")
     )
-    private void panini$onResourceReload(ResourceManager resourceManager, CallbackInfo ci) {
+    private void panini$onResourceReload(ResourceProvider resourceProvider, CallbackInfo ci) {
         PaniniWarpRuntime.reset();
     }
 }

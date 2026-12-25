@@ -4,7 +4,7 @@ A Minecraft client mod that replaces Minecraft's rectilinear world projection wi
 
 - **Core math:** Kotlin (`common/kotlin/dev/panini/math/PaniniMath.kt`) — libpano13 `PaniniGeneral` inverse map with `d = 1.0`, horizontal-preserving fit.
 - **Rendering:** fullscreen post-effect warp of the world color target, injected after world rendering and before hand/HUD rendering. HUD and first-person hand are not warped.
-- **Loader coverage:** Fabric, Forge, NeoForge (Quilt Loader is intended to accept the Fabric jars via its Fabric compatibility layer where Quilt supports the game version/dependencies).
+- **Loader coverage:** Fabric, Forge, NeoForge. Quilt Loader accepts the Fabric jars through its Fabric compatibility layer where Quilt supports the game version and dependencies; there is no separate Quilt module.
 - **Version coverage:** every final Minecraft release from 1.18 through 26.4.1 where each loader publishes artifacts.
 
 ## Repository layout
@@ -13,17 +13,19 @@ A Minecraft client mod that replaces Minecraft's rectilinear world projection wi
 |---|---|
 | `common/kotlin` | Shared `PaniniMath`, `PaniniSettings`, `PlaneData` (Kotlin, no Minecraft imports) |
 | `common/test/kotlin` | JUnit 5 math tests (run by root Gradle build) |
-| `common/resources` | Shared GLSL Panini fragment shader (`assets/panini/shaders/panini.fsh`) |
+| `common/resources` | Shared contract GLSL fragment shader (`assets/panini/shaders/panini.fsh`); version-family post shaders live in the modules |
 | `versions/<mc>-<loader>/` | Independent Gradle project per Minecraft version × loader (entrypoint, mixins, shaders/assets, metadata, build script) |
-| `docs/` | Research notes, contracts, plan, version matrix |
+| `docs/` | Research notes, contracts, plan, version matrix, runtime verification notes |
 | `.github/workflows/build.yml` | GitHub Actions CI: core tests, 91 target builds, artifact verification |
-| `tools/` | Static jar/artifact verification scripts used by CI |
+| `.github/workflows/target.yml` | Manual `workflow_dispatch` build of one target under `versions/<target>` (no artifact upload or verification job) |
+| `.github/workflows/runtime-smoke.yml` | Manual `workflow_dispatch` headless client launch for representative targets, uploading runtime evidence |
+| `tools/` | Verification scripts (`verify_jars.py` for local `build/libs`, `verify_artifacts.py` for downloaded CI artifacts, `runtime_smoke.py` for headless launch evidence) |
 
 ## Version × loader matrix
 
 Counts: **34** Fabric targets, **32** Forge targets, **25** NeoForge targets = **91** version/loader targets.
 
-| MC version | Java | Fabric | Forge | NeoForge |
+| MC version | Java target | Fabric | Forge | NeoForge |
 |---|---:|---|---|---|
 | 1.18, 1.18.1, 1.18.2 | 17 | yes | yes | — |
 | 1.19, 1.19.1, 1.19.2 | 17 | yes | yes | — |
@@ -45,16 +47,20 @@ Counts: **34** Fabric targets, **32** Forge targets, **25** NeoForge targets = *
 | 26.3 | 25 | yes | yes | yes |
 | 26.4, 26.4.1 | 25 | yes | yes | yes (beta lines) |
 
-**Quilt:** Quilt Loader accepts Fabric mod jars (`fabric.mod.json`, `fabricloader` compatibility). Use the Fabric jar with Fabric API and Fabric Language Kotlin (or Quilt-compatible equivalents) where Quilt supports the target version; Quilt itself has no stable entries for 26.4/26.4.1.
+**Quilt:** There is no separate Quilt module; the Fabric jars are the Quilt-compatible artifacts (`fabric.mod.json`, `fabricloader` compatibility). Use the Fabric jar with Fabric API and Fabric Language Kotlin (or Quilt-compatible equivalents) where Quilt supports the target version. Quilt metadata covers 1.18–1.21.11 with mappings; 26.1–26.3 are partial (no mappings/intermediary) in Quilt metadata, and Quilt has no stable game entry for 26.4/26.4.1, so Fabric jars are not claimed to be Quilt-launchable there.
 
 ## Build and CI
 
 The authoritative build runs on **GitHub Actions** (`.github/workflows/build.yml`):
 
-- **Core math tests:** JDK 21 + Gradle 8.14.5, `gradle test`.
-- **Build matrix:** one job per `<mc>-<loader>` target (91 jobs, `fail-fast: false`, max 16 parallel), each selecting the correct JDK (17/21/25) and Gradle (8.14.5/9.3.0/9.9.4) and running `gradle --no-daemon build` in `versions/<mc>-<loader>`.
+- **Core math tests:** JDK 21 + Gradle 8.14.5, `gradle --no-daemon test`.
+- **Build matrix:** one job per `<mc>-<loader>` target (91 jobs, `fail-fast: false`, max 16 parallel), each selecting its runner JDK (17/21/25) and Gradle (8.14.5/9.3.0/9.9.4) and running `gradle --no-daemon build` in `versions/<mc>-<loader>`. The table's "Java target" column is the Minecraft/toolchain Java requirement; e.g. Fabric 1.18–1.20.4 runs Loom on a JDK 21 runner while compiling for Java 17.
+- **Single target:** `.github/workflows/target.yml` is a manual `workflow_dispatch` job with `target`, `jdk`, and `gradle` inputs; it checks `versions/<target>` exists and runs the same build command without uploading artifacts or running verification.
+- **Runtime smoke (separate):** `.github/workflows/runtime-smoke.yml` is a manual `workflow_dispatch` job for representative targets (`1.18-fabric` and the 1.21.5 Fabric/Forge/NeoForge targets); it runs `tools/runtime_smoke.py` under Xvfb/software GL, asserts mod/Mixin launch markers, and uploads the evidence directory. See `docs/runtime-verification.md` for the exact targets, assertions, and limitations (title-screen launch only, no in-world rendered-frame check).
 - **Artifacts:** each target job uploads `versions/<mc>-<loader>/build/libs/*.jar` as `panini-<mc>-<loader>`.
-- **Verification job:** downloads all artifacts and runs `python3 tools/verify_artifacts.py artifacts`, checking every expected jar exists and contains mod metadata, mixin config/classes, runtime classes, shader assets, and a Kotlin runtime path (KFF or bundled JarJar stdlib).
+- **Verification job:** downloads all artifacts under `artifacts/panini-<target>/` and runs `python3 tools/verify_artifacts.py artifacts`, checking every expected jar exists and contains loader metadata (`fabric.mod.json`, `META-INF/mods.toml`, or `META-INF/neoforge.mods.toml` as appropriate), valid mixin config/classes, refmap JSON where the config references one, `PaniniWarpRuntime`, version-family shader assets (including 1.21.6+ `assets/panini/shaders/post/panini.fsh` and the shared `assets/panini/shaders/panini.fsh`), resource JSON references, and a Kotlin runtime path (KFF metadata or nested JarJar `kotlin-stdlib` with valid `META-INF/jarjar/metadata.json`). It prefers `-all.jar` when a Forge target builds one.
+
+**Verification status:** the 91-target matrix and the `verify` job are defined, but no complete 91-target GitHub Actions run is recorded in this repository, so no full-matrix pass is claimed here. At the time of this audit, local build outputs under `versions/*/build/libs` existed for 32/91 targets and `tools/verify_jars.py` reported the other 59 as missing plus stale local-artifact issues (pre-fix Fabric jars referencing an absent refmap and the 1.20 Forge jar built without the JarJar stdlib). Those local artifacts are partial development outputs, not a CI result; the authoritative status for a run is its GitHub Actions build + verify jobs. Runtime launch evidence is likewise produced by the manual `runtime-smoke` workflow per run and is not claimed as already passing here.
 
 Local builds are possible but should be avoided on constrained hosts; each target is an independent Gradle project and needs the documented JDK/Gradle pair.
 
@@ -64,15 +70,18 @@ Use the jar for your Minecraft version and loader from the CI artifacts (or copy
 
 | Loader | Jar to install | Required runtime mods |
 |---|---|---|
-| Fabric | `panini-<mc>-fabric-*.jar` | Fabric API + Fabric Language Kotlin (versions pinned in `fabric.mod.json`) |
-| Quilt | Fabric jar | Fabric API + Fabric Language Kotlin or Quilt equivalents |
-| Forge (JarJar-stdlib targets, 1.18–1.20.4) | `panini-<mc>-forge-*-all.jar` (bundles Kotlin stdlib) | — |
-| Forge (KotlinForForge targets, 1.20.6–26.3) | `panini-<mc>-forge-*.jar` | Kotlin for Forge matching version range in `META-INF/mods.toml` |
-| Forge (bundled stdlib via JarJar, 26.4 and 26.4.1) | `panini-<mc>-forge-*.jar` | — (no Kotlin for Forge; stdlib is nested in the jar) |
-| NeoForge 1.20.1 (legacy JarJar) | `panini-1.20.1-neoforge-*.jar` (bundled stdlib) | — |
-| NeoForge 1.20.2+ | `panini-<mc>-neoforge-*.jar` | Kotlin for Forge matching version range in `META-INF/neoforge.mods.toml` |
+| Fabric | `panini-<mc>-fabric-*.jar` | Fabric API + Fabric Language Kotlin (versions pinned in `fabric.mod.json`; 26.x pins `1.14.4+kotlin.2.5.0`) |
+| Quilt | Fabric jar (no separate Quilt module) | Fabric API + Fabric Language Kotlin or Quilt equivalents; Quilt mappings exist for 1.18–1.21.11 only (26.x is partial/unsupported for launch tooling) |
+| Forge (ForgeGradle 6 JarJar-stdlib targets, 1.18–1.20.4) | `panini-<mc>-forge-*-all.jar` (bundles Kotlin stdlib) | — |
+| Forge (KotlinForForge targets, 1.20.6–26.3; no Forge build for 1.21.2) | `panini-<mc>-forge-*.jar` | Kotlin for Forge matching version range in `META-INF/mods.toml` |
+| Forge (bundled stdlib via JarJar, 26.4 and 26.4.1) | `panini-<mc>-forge-*.jar` | — (no Kotlin for Forge; `kotlin-stdlib` nested under `META-INF/jarjar/` with `metadata.json`) |
+| NeoForge 1.20.1 (legacy fork, JarJar stdlib) | `panini-1.20.1-neoforge-*.jar` (bundled stdlib) | — (metadata `META-INF/mods.toml`) |
+| NeoForge 1.20.2–1.20.4 (KFF 4.x) | `panini-<mc>-neoforge-*.jar` | Kotlin for Forge matching version range in `META-INF/mods.toml` |
+| NeoForge 1.20.5+ (KFF 5.x/6.x) | `panini-<mc>-neoforge-*.jar` | Kotlin for Forge matching version range in `META-INF/neoforge.mods.toml` |
 
 A client installation is required; the mod only installs on the client side.
+
+Note: `docs/research/*` flags KFF 6.x for Forge 1.21.9+ / 26.x as unverified (KFF 6.6.0 is NeoForge-only per that research). The Forge 1.21.9–26.3 targets currently declare KFF, while 26.4/26.4.1 use bundled JarJar stdlib; those Forge KFF runtime paths await runtime verification.
 
 ## Math and rendering summary
 
