@@ -9,6 +9,9 @@ displayName="Panini Projection"
 authors="Panini Project"
 description='''Replaces Minecraft's rectilinear world projection with a Panini projection on Minecraft 26.2. HUD and GUI remain unaffected.'''
 
+[[mixins]]
+    config = "panini.mixins.json"
+
 [[dependencies.panini]]
 modId="neoforge"
 type="required"

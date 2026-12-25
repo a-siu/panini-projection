@@ -11,6 +11,9 @@ description='''
 Replaces Minecraft's rectilinear world projection with a Panini projection.
 '''
 
+[[mixins]]
+    config = "panini.mixins.json"
+
 [[dependencies.panini]]
 modId="neoforge"
 type="required"
