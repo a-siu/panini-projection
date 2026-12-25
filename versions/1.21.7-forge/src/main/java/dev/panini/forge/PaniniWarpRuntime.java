@@ -1,128 +1,193 @@
 package dev.panini.forge;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.logging.LogUtils;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.panini.PaniniSettings;
-import dev.panini.math.PaniniMath;
+import dev.panini.PlaneData;
+import java.nio.ByteBuffer;
+import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.ResourceLocation;
-import org.slf4j.Logger;
-
-import java.io.IOException;
+import org.joml.Matrix4f;
+import org.lwjgl.system.MemoryStack;
 
 /**
- * Applies the Panini warp to the main world color buffer via a Forge post chain
- * (assets/panini/shaders/post/panini.json) and restores render state afterwards.
+ * Applies the fullscreen Panini inverse warp to the main color target after
+ * the world has rendered and before the hand/HUD are drawn on 1.21.6.
+ *
+ * <p>Uses 1.21.6's blaze3d RenderPipeline API: the main target is sampled into
+ * a temporary color-only target with the Panini fragment shader, then blitted
+ * back to main. Main depth is deliberately untouched; the hand renderer
+ * clears it before drawing the hand.
  */
 public final class PaniniWarpRuntime {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation POST_CHAIN = ResourceLocation.fromNamespaceAndPath("panini", "shaders/post/panini.json");
     private static final PaniniSettings SETTINGS = new PaniniSettings();
 
-    private static PostChain postChain;
-    private static RenderTarget chainTarget;
-    private static int chainWidth = -1;
-    private static int chainHeight = -1;
-    private static boolean failed;
-    private static double worldFovDegrees = 70.0;
+    private static final RenderPipeline PANINI_PIPELINE = RenderPipeline.builder()
+        .withLocation(ResourceLocation.fromNamespaceAndPath("panini", "post/panini"))
+        .withVertexShader(ResourceLocation.fromNamespaceAndPath("minecraft", "core/blit_screen"))
+        .withFragmentShader(ResourceLocation.fromNamespaceAndPath("panini", "post/panini"))
+        .withSampler("DiffuseSampler")
+        .withUniform("PaniniConfig", UniformType.UNIFORM_BUFFER)
+        .withDepthWrite(false)
+        .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+        .withVertexFormat(DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS)
+        .build();
+
+    private static final int UNIFORM_BUFFER_SIZE = 32;
+    private static final int UNIFORM_FLAGS = GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST;
+
+    private static TextureTarget warpTarget;
+    private static GpuBuffer uniformBuffer;
 
     private PaniniWarpRuntime() {
     }
 
-    public static void setWorldFov(double fovDegrees) {
-        if (Double.isFinite(fovDegrees) && fovDegrees > 0.0) {
-            worldFovDegrees = fovDegrees;
+    /** Called on client shutdown; releases GPU resources on the render thread. */
+    public static void close() {
+        if (!RenderSystem.isOnRenderThread()) {
+            return;
+        }
+        if (warpTarget != null) {
+            warpTarget.destroyBuffers();
+            warpTarget = null;
+        }
+        if (uniformBuffer != null) {
+            uniformBuffer.close();
+            uniformBuffer = null;
         }
     }
 
-    public static void warpWorld() {
-        if (!SETTINGS.getEnabled() || failed) {
+    public static void applyWarp(Matrix4f projection) {
+        if (!SETTINGS.getEnabled() || projection == null) {
             return;
         }
-
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft == null || minecraft.level == null) {
+        if (minecraft == null || minecraft.gameRenderer == null) {
             return;
         }
-
+        if (minecraft.gameRenderer.isPanoramicMode()) {
+            return;
+        }
+        Window window = minecraft.getWindow();
+        if (window == null || window.getWidth() <= 0 || window.getHeight() <= 0 || window.isMinimized()) {
+            return;
+        }
         RenderTarget mainTarget = minecraft.getMainRenderTarget();
+        if (mainTarget == null || mainTarget.width <= 0 || mainTarget.height <= 0) {
+            return;
+        }
         int width = mainTarget.width;
         int height = mainTarget.height;
-        if (width <= 0 || height <= 0) {
+
+        float m00 = Math.abs(projection.m00());
+        float m11 = Math.abs(projection.m11());
+        if (!Float.isFinite(m00) || !Float.isFinite(m11) || m00 <= 1.0e-6f || m11 <= 1.0e-6f) {
+            return;
+        }
+        float extentX = 1.0f / m00;
+        float extentY = 1.0f / m11;
+        float aspect = extentX / extentY;
+        if (!Float.isFinite(aspect) || aspect <= 0.0f) {
+            return;
+        }
+        float fovY = 2.0f * (float) Math.atan(extentY);
+        if (!(fovY > 1.0e-4f) || fovY >= (float) Math.PI - 1.0e-4f) {
+            return;
+        }
+        PlaneData plane = SETTINGS.planeData(aspect, fovY);
+
+        TextureTarget target = ensureWarpTarget(width, height);
+        GpuBuffer uniforms = ensureUniformBuffer();
+        if (target == null || uniforms == null) {
             return;
         }
 
-        PostChain chain = ensureChain(minecraft, mainTarget, width, height);
-        if (chain == null) {
-            return;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            ByteBuffer data = Std140Builder.onStack(stack, UNIFORM_BUFFER_SIZE)
+                .putFloat((float) plane.getD())
+                .putFloat((float) plane.getHx())
+                .putFloat((float) plane.getVy())
+                .putFloat((float) plane.getAspect())
+                .putFloat((float) plane.getSrcTanHalfFovY())
+                .putFloat(0.0f)
+                .putFloat(0.0f)
+                .putFloat(0.0f)
+                .get();
+            RenderSystem.getDevice().createCommandEncoder().writeToBuffer(uniforms.slice(), data);
         }
 
-        double aspect = (double) width / (double) height;
-        double fovRadians = Math.toRadians(worldFovDegrees);
-        double d = SETTINGS.getD();
-        double[] extents = PaniniMath.planeExtents(d, aspect, fovRadians);
-        double srcTanHalfFovY = Math.tan(fovRadians * 0.5);
+        GpuTextureView mainColor = mainTarget.getColorTextureView();
+        GpuTextureView warpColor = target.getColorTextureView();
 
-        chain.setUniform("PaniniD", (float) d);
-        chain.setUniform("PaniniHx", (float) extents[0]);
-        chain.setUniform("PaniniVy", (float) extents[1]);
-        chain.setUniform("PaniniAspect", (float) aspect);
-        chain.setUniform("PaniniSrcTanHalfFovY", (float) srcTanHalfFovY);
+        GpuBuffer quadVertices = RenderSystem.getQuadVertexBuffer();
+        RenderSystem.AutoStorageIndexBuffer sequentialIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+        GpuBuffer indexBuffer = sequentialIndices.getBuffer(6);
+        VertexFormat.IndexType indexType = sequentialIndices.type();
 
-        RenderSystem.backupProjectionMatrix();
-        try {
-            chain.process(0.0F);
-        } finally {
-            RenderSystem.restoreProjectionMatrix();
-            mainTarget.bindWrite(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(515);
-            RenderSystem.disableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.colorMask(true, true, true, true);
-        }
-    }
-
-    private static PostChain ensureChain(Minecraft minecraft, RenderTarget mainTarget, int width, int height) {
-        if (postChain != null && chainTarget == mainTarget) {
-            if (chainWidth != width || chainHeight != height) {
-                postChain.resize(width, height);
-                chainWidth = width;
-                chainHeight = height;
-            }
-            return postChain;
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        try (RenderPass pass = encoder.createRenderPass(
+            () -> "Panini warp",
+            warpColor,
+            OptionalInt.empty()
+        )) {
+            pass.setPipeline(PANINI_PIPELINE);
+            pass.setUniform("PaniniConfig", uniforms);
+            pass.bindSampler("DiffuseSampler", mainColor);
+            pass.setVertexBuffer(0, quadVertices);
+            pass.setIndexBuffer(indexBuffer, indexType);
+            pass.drawIndexed(6, 1, 0, 0);
         }
 
-        closeChain();
-        try {
-            PostChain chain = new PostChain(minecraft.getTextureManager(), minecraft.getResourceManager(), mainTarget, POST_CHAIN);
-            chain.resize(width, height);
-            postChain = chain;
-            chainTarget = mainTarget;
-            chainWidth = width;
-            chainHeight = height;
-            return chain;
-        } catch (IOException | RuntimeException ex) {
-            LOGGER.error("Failed to load Panini post chain {}", POST_CHAIN, ex);
-            failed = true;
-            return null;
+        encoder = RenderSystem.getDevice().createCommandEncoder();
+        try (RenderPass pass = encoder.createRenderPass(
+            () -> "Panini blit",
+            mainColor,
+            OptionalInt.empty()
+        )) {
+            pass.setPipeline(RenderPipelines.TRACY_BLIT);
+            pass.bindSampler("InSampler", warpColor);
+            pass.setVertexBuffer(0, quadVertices);
+            pass.setIndexBuffer(indexBuffer, indexType);
+            pass.drawIndexed(6, 1, 0, 0);
         }
     }
 
-    private static void closeChain() {
-        if (postChain != null) {
-            try {
-                postChain.close();
-            } catch (RuntimeException ex) {
-                LOGGER.warn("Failed to close Panini post chain", ex);
-            }
+    private static TextureTarget ensureWarpTarget(int width, int height) {
+        if (warpTarget != null && (warpTarget.width != width || warpTarget.height != height)) {
+            warpTarget.destroyBuffers();
+            warpTarget = null;
         }
-        postChain = null;
-        chainTarget = null;
-        chainWidth = -1;
-        chainHeight = -1;
+        if (warpTarget == null) {
+            warpTarget = new TextureTarget("Panini warp", width, height, false);
+        }
+        return warpTarget;
+    }
+
+    private static GpuBuffer ensureUniformBuffer() {
+        if (uniformBuffer != null && uniformBuffer.isClosed()) {
+            uniformBuffer = null;
+        }
+        if (uniformBuffer == null) {
+            uniformBuffer = RenderSystem.getDevice().createBuffer(
+                () -> "Panini warp config",
+                UNIFORM_FLAGS,
+                UNIFORM_BUFFER_SIZE
+            );
+        }
+        return uniformBuffer;
     }
 }

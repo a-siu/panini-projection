@@ -18,15 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = GameRenderer.class, remap = false)
 public abstract class GameRendererMixin {
     @Inject(
-        method = "getFov(Lnet/minecraft/client/Camera;FZ)D",
+        method = "getFov(Lnet/minecraft/client/Camera;FZ)F",
         at = @At("RETURN")
     )
-    private void panini$captureWorldFov(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Double> cir) {
+    private void panini$captureWorldFov(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Float> cir) {
         if (changingFov) {
-            Double fov = cir.getReturnValue();
-            if (fov != null) {
-                PaniniWarpRuntime.setWorldFov(fov);
-            }
+            PaniniWarpRuntime.setWorldFov(cir.getReturnValueF());
         }
     }
 
@@ -34,7 +31,7 @@ public abstract class GameRendererMixin {
         method = "renderLevel(Lnet/minecraft/client/DeltaTracker;)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V",
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V",
             shift = At.Shift.AFTER
         )
     )

@@ -1,8 +1,9 @@
-#version 330 core
+#version 150
 
 in vec4 Position;
 
 uniform mat4 ProjMat;
+uniform vec2 InSize;
 uniform vec2 OutSize;
 
 out vec2 texCoord;
