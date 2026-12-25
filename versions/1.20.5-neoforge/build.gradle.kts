@@ -53,6 +53,9 @@ runContainer.configureEach {
     systemProperties.put("forge.logging.markers", "REGISTRIES")
     systemProperties.put("forge.logging.console.level", "debug")
     modSource(mainSourceSet)
+    // NeoGradle 7.1 does not provide the mixin plugin; register the config for dev runs.
+    arguments.add("--mixin.config")
+    arguments.add("panini.mixins.json")
 }
 
 runContainer.create("client") {

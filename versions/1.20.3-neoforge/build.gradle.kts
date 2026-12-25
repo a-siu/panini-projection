@@ -1,7 +1,9 @@
 import net.neoforged.gradle.dsl.common.runs.run.Run
+import net.neoforged.gradle.common.runtime.tasks.JavaSourceTransformer
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.jvm.tasks.Jar
+import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.language.jvm.tasks.ProcessResources
 
 plugins {
@@ -25,6 +27,13 @@ java {
 
 kotlin {
     jvmToolchain(17)
+}
+
+// NeoGradle 7.1.x resolves JST 2.0.x, which is compiled for Java 21, but defaults
+// runtime tools to the project toolchain (Java 17). Run the JST step on Java 21
+// while the project's Java/Kotlin compilation remains Java 17.
+tasks.withType<JavaSourceTransformer>().configureEach {
+    getJavaVersion().set(JavaLanguageVersion.of(21))
 }
 
 repositories {
@@ -53,6 +62,9 @@ runContainer.configureEach {
     systemProperties.put("forge.logging.markers", "REGISTRIES")
     systemProperties.put("forge.logging.console.level", "debug")
     modSource(mainSourceSet)
+    // NeoGradle 7.1 does not provide the mixin plugin; register the config for dev runs.
+    arguments.add("--mixin.config")
+    arguments.add("panini.mixins.json")
 }
 
 runContainer.create("client") {
