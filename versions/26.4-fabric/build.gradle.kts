@@ -8,7 +8,6 @@ val mavenGroup = providers.gradleProperty("maven_group").get()
 val archivesBaseName = providers.gradleProperty("archives_base_name").get()
 val minecraftVersion = providers.gradleProperty("minecraft_version").get()
 val loaderVersion = providers.gradleProperty("fabric_loader_version").get()
-val fabricApiVersion = providers.gradleProperty("fabric_api_version").get()
 val flkVersion = providers.gradleProperty("fabric_language_kotlin_version").get()
 
 version = modVersion
@@ -48,7 +47,6 @@ dependencies {
     // 26.4.1 is unobfuscated; net.fabricmc.fabric-loom (no-remap) needs no mappings dependency.
     minecraft("com.mojang:minecraft:$minecraftVersion")
     implementation("net.fabricmc:fabric-loader:$loaderVersion")
-    implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
     implementation("net.fabricmc:fabric-language-kotlin:$flkVersion")
 }
 

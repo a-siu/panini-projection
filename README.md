@@ -47,7 +47,7 @@ Counts: **34** Fabric targets, **32** Forge targets, **25** NeoForge targets = *
 | 26.3 | 25 | yes | yes | yes |
 | 26.4, 26.4.1 | 25 | yes | yes | yes (beta lines) |
 
-**Quilt:** There is no separate Quilt module; the Fabric jars are the Quilt-compatible artifacts (`fabric.mod.json`, `fabricloader` compatibility). Use the Fabric jar with Fabric API and Fabric Language Kotlin (or Quilt-compatible equivalents) where Quilt supports the target version. Quilt metadata covers 1.18–1.21.11 with mappings; 26.1–26.3 are partial (no mappings/intermediary) in Quilt metadata, and Quilt has no stable game entry for 26.4/26.4.1, so Fabric jars are not claimed to be Quilt-launchable there.
+**Quilt:** There is no separate Quilt module; the Fabric jars are the Quilt-compatible artifacts (`fabric.mod.json`, `fabricloader` compatibility). Use the Fabric jar with Fabric Language Kotlin (or a Quilt-compatible equivalent) where Quilt supports the target version; Fabric API is required only for 1.20.5+ Fabric jars. Quilt metadata covers 1.18–1.21.11 with mappings; 26.1–26.3 are partial (no mappings/intermediary) in Quilt metadata, and Quilt has no stable game entry for 26.4/26.4.1, so Fabric jars are not claimed to be Quilt-launchable there.
 
 ## Build and CI
 
@@ -71,8 +71,8 @@ Use the jar for your Minecraft version and loader from the CI artifacts (or copy
 
 | Loader | Jar to install | Required runtime mods |
 |---|---|---|
-| Fabric | `panini-<mc>-fabric-*.jar` | Fabric API + Fabric Language Kotlin (versions pinned in `fabric.mod.json`; 26.x pins `1.14.4+kotlin.2.5.0`) |
-| Quilt | Fabric jar (no separate Quilt module) | Fabric API + Fabric Language Kotlin or Quilt equivalents; Quilt mappings exist for 1.18–1.21.11 only (26.x is partial/unsupported for launch tooling) |
+| Fabric | `panini-<mc>-fabric-*.jar` | Fabric Language Kotlin (versions pinned in `fabric.mod.json`; 26.x pins `1.14.4+kotlin.2.5.0`); Fabric API only for 1.20.5+ |
+| Quilt | Fabric jar (no separate Quilt module) | Fabric Language Kotlin or Quilt equivalent (Fabric API only for 1.20.5+); Quilt mappings exist for 1.18–1.21.11 only (26.x is partial/unsupported for launch tooling) |
 | Forge (ForgeGradle 6 JarJar-stdlib targets, 1.18–1.20.4) | `panini-<mc>-forge-*-all.jar` (bundles Kotlin stdlib) | — |
 | Forge (KotlinForForge targets, 1.20.6–26.3; no Forge build for 1.21.2) | `panini-<mc>-forge-*.jar` | Kotlin for Forge matching version range in `META-INF/mods.toml` |
 | Forge (bundled stdlib via JarJar, 26.4 and 26.4.1) | `panini-<mc>-forge-*.jar` | — (no Kotlin for Forge; `kotlin-stdlib` nested under `META-INF/jarjar/` with `metadata.json`) |
