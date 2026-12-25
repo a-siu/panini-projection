@@ -83,6 +83,10 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-AoutRefMapFile=${refmap.absolutePath}")
 }
 
+tasks.named<JavaCompile>("compileJava") {
+    dependsOn(tasks.named("processResources"))
+}
+
 tasks.named<Jar>("jar") {
     manifest {
         attributes["MixinConfigs"] = "$modId.mixins.json"

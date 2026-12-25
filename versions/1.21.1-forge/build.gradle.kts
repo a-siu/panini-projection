@@ -83,6 +83,10 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-AoutRefMapFile=${refmap.absolutePath}")
 }
 
+tasks.named<JavaCompile>("compileJava") {
+    dependsOn(tasks.named("processResources"))
+}
+
 tasks.processResources {
     from(rootProject.file("../../common/resources/assets/panini/shaders/panini.fsh")) {
         into("assets/minecraft/shaders/program")
