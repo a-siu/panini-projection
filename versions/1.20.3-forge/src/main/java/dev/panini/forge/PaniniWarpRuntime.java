@@ -99,7 +99,8 @@ public final class PaniniWarpRuntime {
 
         double fovDegrees = worldFovDegrees;
         if (!Double.isFinite(fovDegrees) || fovDegrees <= 0.0) {
-            fovDegrees = minecraft.options.fov;
+            Integer optionsFov = minecraft.options.fov().get();
+            fovDegrees = optionsFov != null ? optionsFov.doubleValue() : 70.0;
         }
         if (!Double.isFinite(fovDegrees) || fovDegrees <= 0.0) {
             fovDegrees = 70.0;

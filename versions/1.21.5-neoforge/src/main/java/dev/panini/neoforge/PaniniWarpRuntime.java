@@ -84,27 +84,19 @@ public final class PaniniWarpRuntime {
         double[] extents = PaniniMath.planeExtents(d, aspect, fovRadians);
         float srcTanHalfFovY = (float) Math.tan(fovRadians * 0.5);
 
-        chain.setUniform("PaniniD", (float) d);
-        chain.setUniform("PaniniHx", (float) extents[0]);
-        chain.setUniform("PaniniVy", (float) extents[1]);
-        chain.setUniform("PaniniAspect", (float) aspect);
-        chain.setUniform("PaniniSrcTanHalfFovY", srcTanHalfFovY);
-
-        // Match vanilla post-processing state; the final copy pass clears and
-        // writes the main color target, so rebind it for the hand renderer.
-        RenderSystem.disableBlend();
-        RenderSystem.disableDepthTest();
-        RenderSystem.resetTextureMatrix();
         try {
-            chain.process(mainTarget, allocator);
+            chain.process(mainTarget, allocator, pass -> {
+                pass.setUniform("PaniniD", (float) d);
+                pass.setUniform("PaniniHx", (float) extents[0]);
+                pass.setUniform("PaniniVy", (float) extents[1]);
+                pass.setUniform("PaniniAspect", (float) aspect);
+                pass.setUniform("PaniniSrcTanHalfFovY", srcTanHalfFovY);
+            });
         } catch (RuntimeException exception) {
             chainFailed = true;
             PaniniNeoForgeMod.LOGGER.warn(
                     "Panini warp pass failed; world rendering continues without Panini projection",
                     exception);
-        } finally {
-            mainTarget.bindWrite(true);
-            RenderSystem.enableDepthTest();
         }
     }
 

@@ -3,7 +3,7 @@ package dev.panini.fabric;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Matrix4f;
+import org.joml.Matrix4f;
 import dev.panini.PaniniSettings;
 import dev.panini.math.PaniniMath;
 import java.io.IOException;
@@ -92,8 +92,9 @@ public final class PaniniWarpRuntime {
 
         double fovDegrees = worldFovDegrees;
         if (!Double.isFinite(fovDegrees) || fovDegrees <= 0.0) {
-            // 1.18.2 Options.fov is a public double in degrees.
-            fovDegrees = minecraft.options.fov;
+            // Options.fov() exposes an OptionInstance<Integer> in degrees.
+            Integer optionsFov = minecraft.options.fov().get();
+            fovDegrees = optionsFov != null ? optionsFov.doubleValue() : Double.NaN;
         }
         if (!Double.isFinite(fovDegrees) || fovDegrees <= 0.0) {
             return;
@@ -148,7 +149,7 @@ public final class PaniniWarpRuntime {
             blitPass = new PostPass(resourceManager, "blit", tempTarget, mainTarget);
 
             // Matches PostChain.updateOrthoMatrix: flipped X/Y fullscreen-pixel ortho.
-            Matrix4f ortho = Matrix4f.orthographic(
+            Matrix4f ortho = new Matrix4f().setOrtho(
                 (float) width, 0.0F,
                 (float) height, 0.0F,
                 0.1F, 1000.0F

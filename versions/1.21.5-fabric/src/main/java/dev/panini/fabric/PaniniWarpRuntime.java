@@ -85,20 +85,13 @@ public final class PaniniWarpRuntime {
         double[] extents = PaniniMath.planeExtents(d, aspect, fovRadians);
         double srcTanHalfFovY = Math.tan(fovRadians * 0.5);
 
-        chain.setUniform("PaniniD", (float) d);
-        chain.setUniform("PaniniHx", (float) extents[0]);
-        chain.setUniform("PaniniVy", (float) extents[1]);
-        chain.setUniform("PaniniAspect", (float) aspect);
-        chain.setUniform("PaniniSrcTanHalfFovY", (float) srcTanHalfFovY);
-
-        // Match vanilla post-processing state; the final copy pass clears and
-        // writes the main color target, so rebind it for the hand renderer.
-        RenderSystem.disableBlend();
-        RenderSystem.disableDepthTest();
-        RenderSystem.resetTextureMatrix();
-        chain.process(mainTarget, allocator);
-        mainTarget.bindWrite(true);
-        RenderSystem.enableDepthTest();
+        chain.process(mainTarget, allocator, pass -> {
+            pass.setUniform("PaniniD", (float) d);
+            pass.setUniform("PaniniHx", (float) extents[0]);
+            pass.setUniform("PaniniVy", (float) extents[1]);
+            pass.setUniform("PaniniAspect", (float) aspect);
+            pass.setUniform("PaniniSrcTanHalfFovY", (float) srcTanHalfFovY);
+        });
     }
 
     private static PostChain ensureChain(Minecraft minecraft) {

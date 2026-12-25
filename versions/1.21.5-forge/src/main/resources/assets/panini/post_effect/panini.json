@@ -1,0 +1,45 @@
+{
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:post/blit",
+      "fragment_shader": "panini:post/panini_warp",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "swap",
+      "uniforms": [
+        { "name": "PaniniD", "type": "float" },
+        { "name": "PaniniHx", "type": "float" },
+        { "name": "PaniniVy", "type": "float" },
+        { "name": "PaniniAspect", "type": "float" },
+        { "name": "PaniniSrcTanHalfFovY", "type": "float" }
+      ]
+    },
+    {
+      "vertex_shader": "minecraft:post/blit",
+      "fragment_shader": "panini:post/panini_copy",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap",
+          "bilinear": false
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": [
+        { "name": "PaniniD", "type": "float" },
+        { "name": "PaniniHx", "type": "float" },
+        { "name": "PaniniVy", "type": "float" },
+        { "name": "PaniniAspect", "type": "float" },
+        { "name": "PaniniSrcTanHalfFovY", "type": "float" }
+      ]
+    }
+  ]
+}

@@ -1,31 +1,30 @@
 package dev.panini.forge;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import dev.panini.PaniniSettings;
 import dev.panini.math.PaniniMath;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 
-import java.io.IOException;
-
 /**
- * Applies the Panini warp to the main world color buffer via a Forge post chain
- * (assets/panini/shaders/post/panini.json) and restores render state afterwards.
+ * Applies the Panini warp to the main world color buffer immediately after
+ * world rendering, using the 1.21.5 shader-manager post-chain pipeline
+ * ({@code assets/panini/post_effect/panini.json}).
  */
 public final class PaniniWarpRuntime {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation POST_CHAIN = ResourceLocation.fromNamespaceAndPath("panini", "shaders/post/panini.json");
+    private static final ResourceLocation POST_CHAIN = ResourceLocation.fromNamespaceAndPath("panini", "panini");
     private static final PaniniSettings SETTINGS = new PaniniSettings();
 
     private static PostChain postChain;
-    private static RenderTarget chainTarget;
-    private static int chainWidth = -1;
-    private static int chainHeight = -1;
     private static boolean failed;
+    private static volatile boolean reloadPending;
     private static double worldFovDegrees = 70.0;
 
     private PaniniWarpRuntime() {
@@ -37,9 +36,19 @@ public final class PaniniWarpRuntime {
         }
     }
 
+    /** Called when shaders/resources reload; drops the cached chain reference. */
+    public static void onResourceReload() {
+        reloadPending = true;
+    }
+
     public static void warpWorld() {
-        if (!SETTINGS.getEnabled() || failed) {
+        if (!SETTINGS.getEnabled() || failed || !RenderSystem.isOnRenderThread()) {
             return;
+        }
+
+        if (reloadPending) {
+            reloadPending = false;
+            postChain = null;
         }
 
         Minecraft minecraft = Minecraft.getInstance();
@@ -48,81 +57,51 @@ public final class PaniniWarpRuntime {
         }
 
         RenderTarget mainTarget = minecraft.getMainRenderTarget();
-        int width = mainTarget.width;
-        int height = mainTarget.height;
-        if (width <= 0 || height <= 0) {
+        if (mainTarget == null || mainTarget.width <= 0 || mainTarget.height <= 0) {
             return;
         }
 
-        PostChain chain = ensureChain(minecraft, mainTarget, width, height);
+        PostChain chain = ensureChain(minecraft);
         if (chain == null) {
             return;
         }
 
-        double aspect = (double) width / (double) height;
+        double aspect = (double) mainTarget.width / (double) mainTarget.height;
         double fovRadians = Math.toRadians(worldFovDegrees);
         double d = SETTINGS.getD();
         double[] extents = PaniniMath.planeExtents(d, aspect, fovRadians);
-        double srcTanHalfFovY = Math.tan(fovRadians * 0.5);
+        float srcTanHalfFovY = (float) Math.tan(fovRadians * 0.5);
 
-        chain.setUniform("PaniniD", (float) d);
-        chain.setUniform("PaniniHx", (float) extents[0]);
-        chain.setUniform("PaniniVy", (float) extents[1]);
-        chain.setUniform("PaniniAspect", (float) aspect);
-        chain.setUniform("PaniniSrcTanHalfFovY", (float) srcTanHalfFovY);
-
-        RenderSystem.backupProjectionMatrix();
         try {
-            chain.process(0.0F);
-        } finally {
-            RenderSystem.restoreProjectionMatrix();
-            mainTarget.bindWrite(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(515);
-            RenderSystem.disableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.colorMask(true, true, true, true);
+            chain.process(mainTarget, GraphicsResourceAllocator.UNPOOLED, pass -> {
+                pass.setUniform("PaniniD", (float) d);
+                pass.setUniform("PaniniHx", (float) extents[0]);
+                pass.setUniform("PaniniVy", (float) extents[1]);
+                pass.setUniform("PaniniAspect", (float) aspect);
+                pass.setUniform("PaniniSrcTanHalfFovY", srcTanHalfFovY);
+            });
+        } catch (RuntimeException exception) {
+            failed = true;
+            LOGGER.warn("Panini warp pass failed; world rendering continues without Panini projection", exception);
         }
     }
 
-    private static PostChain ensureChain(Minecraft minecraft, RenderTarget mainTarget, int width, int height) {
-        if (postChain != null && chainTarget == mainTarget) {
-            if (chainWidth != width || chainHeight != height) {
-                postChain.resize(width, height);
-                chainWidth = width;
-                chainHeight = height;
-            }
+    private static PostChain ensureChain(Minecraft minecraft) {
+        if (postChain != null) {
             return postChain;
         }
-
-        closeChain();
         try {
-            PostChain chain = new PostChain(minecraft.getTextureManager(), minecraft.getResourceManager(), mainTarget, POST_CHAIN);
-            chain.resize(width, height);
-            postChain = chain;
-            chainTarget = mainTarget;
-            chainWidth = width;
-            chainHeight = height;
-            return chain;
-        } catch (IOException | RuntimeException ex) {
-            LOGGER.error("Failed to load Panini post chain {}", POST_CHAIN, ex);
+            postChain = minecraft.getShaderManager().getPostChain(POST_CHAIN, LevelTargetBundle.MAIN_TARGETS);
+            if (postChain == null) {
+                failed = true;
+                LOGGER.error("Failed to load Panini post chain {}", POST_CHAIN);
+            }
+            return postChain;
+        } catch (Exception exception) {
             failed = true;
+            postChain = null;
+            LOGGER.error("Failed to load Panini post chain {}", POST_CHAIN, exception);
             return null;
         }
-    }
-
-    private static void closeChain() {
-        if (postChain != null) {
-            try {
-                postChain.close();
-            } catch (RuntimeException ex) {
-                LOGGER.warn("Failed to close Panini post chain", ex);
-            }
-        }
-        postChain = null;
-        chainTarget = null;
-        chainWidth = -1;
-        chainHeight = -1;
     }
 }
