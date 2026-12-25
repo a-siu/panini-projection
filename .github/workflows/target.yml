@@ -1,0 +1,46 @@
+name: Build single target
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target directory under versions/, e.g. 1.21.5-fabric'
+        required: true
+        type: string
+      jdk:
+        description: 'JDK version (17, 21, or 25)'
+        required: true
+        default: '21'
+        type: string
+      gradle:
+        description: 'Gradle version (8.14.5, 9.3.0, or 9.9.4)'
+        required: true
+        default: '9.3.0'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK ${{ inputs.jdk }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.jdk }}
+      - name: Set up Gradle ${{ inputs.gradle }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ inputs.gradle }}
+      - name: Build target
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          test -d "versions/$TARGET"
+          cd "versions/$TARGET"
+          gradle --no-daemon build
